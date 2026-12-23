@@ -49,13 +49,17 @@
   th,td{padding:8px 8px;border-bottom:1px solid #222c3c;text-align:left;vertical-align:middle}
   th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;background:var(--header)}
   tr:nth-child(even) td{background:var(--alt)}
+  tbody tr:hover td{background:#1d2535}
   tr.is-paused td{opacity:.62}
   .icon-box{width:32px;height:32px;border-radius:6px;background:#0d1117;border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
   .icon-box img{width:28px;height:28px;image-rendering:pixelated;object-fit:contain}
   .icon-box.empty{color:var(--dim);font-size:11px}
-  .id-tag{font:11.5px ui-monospace,Consolas,monospace;color:var(--muted)}
-  .price-in{width:92px;color:var(--gold);font-weight:700;text-align:right}
-  .num-in{width:84px;color:var(--cyan);font-weight:700;text-align:right}
+  .id-tag{font:11.5px ui-monospace,Consolas,monospace;color:var(--muted);cursor:pointer;transition:.12s}
+  .id-tag:hover{color:var(--cyan);text-decoration:underline}
+  .price-in{width:92px;color:var(--gold);font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+  .num-in{width:84px;color:var(--cyan);font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+  button.dirty-btn{border-color:var(--amber);box-shadow:0 0 0 2px rgba(245,158,11,.25)}
+  .kbd{font:10.5px ui-monospace,Consolas,monospace;padding:1px 5px;border-radius:4px;border:1px solid var(--border);background:#0f172a;color:var(--muted)}
   .name-in{width:100%;min-width:160px}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
   .item-card{background:var(--alt);border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;gap:10px;align-items:center}
@@ -113,11 +117,12 @@
   <!-- TAB 1: SHOP -->
   <section id="tab-shop" class="card">
     <div class="filters">
-      <input id="shopSearch" type="search" placeholder="Поиск по названию или ID..." oninput="renderShop()">
+      <input id="shopSearch" type="search" placeholder="Поиск по названию или ID... (/)" oninput="renderShop()">
       <select id="shopCatFilter" onchange="renderShop()"></select>
       <button class="primary" onclick="openAddShopItem()">+ Добавить вручную</button>
       <label class="btn">Импорт shopItems.txt<input type="file" accept=".txt,.lua" class="hidden" onchange="importFile(event,'items')"></label>
     </div>
+    <div class="stats-bar" id="shopStats"></div>
     <div style="overflow-x:auto">
       <table>
         <thead>
@@ -212,6 +217,7 @@
             <th style="text-align:right">Пачка (batch)</th>
             <th>Макс. заказ</th>
             <th>Приоритет</th>
+            <th style="width:130px">Магазин</th>
             <th style="width:120px">Пауза / X</th>
           </tr>
         </thead>
@@ -293,7 +299,7 @@
     <div class="field"><label>Категория</label><select id="mCat"></select></div>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
       <button onclick="closeModal('itemModal')">Отмена</button>
-      <button class="primary" onclick="confirmAddShopItem()">Добавить</button>
+      <button id="itemModalSaveBtn" class="primary" onclick="confirmAddShopItem()">Добавить</button>
     </div>
   </div>
 </div>
@@ -428,6 +434,8 @@ let iconLookup = {};
 let catalogPage = 1;
 const PAGE_SIZE = 60;
 let editingCrafterIdx = -1;
+let editingShopIdx = -1;
+let isDirty = false;
 
 function toast(msg, err) {
   const el = document.getElementById("toast");
@@ -438,11 +446,33 @@ function toast(msg, err) {
   window._tt = setTimeout(() => el.style.display = "none", 3200);
 }
 
-function persistLocal() {
+function setDirty(v) {
+  isDirty = !!v;
+  const btn = document.getElementById("saveGhBtn");
+  if (!btn) return;
+  if (isDirty) {
+    btn.classList.add("dirty-btn");
+    btn.textContent = "● Сохранить на GitHub";
+  } else {
+    btn.classList.remove("dirty-btn");
+    btn.textContent = "Сохранить на GitHub";
+  }
+}
+
+function persistLocal(skipDirty) {
   localStorage.setItem("loly_items", JSON.stringify(shopItems));
   localStorage.setItem("loly_cats", JSON.stringify(categories));
   localStorage.setItem("loly_curs", JSON.stringify(currencies));
   localStorage.setItem("loly_crafter", JSON.stringify(crafterData));
+  if (!skipDirty) setDirty(true);
+}
+
+function copyId(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => toast("Скопировано: " + text)).catch(() => toast(text));
+  } else {
+    toast(text);
+  }
 }
 
 function itemKey(name, dmg) {
@@ -452,6 +482,11 @@ function findCrafterByShop(it) {
   const k = itemKey(it.id, it.dmg);
   const idx = crafterData.items.findIndex(c => itemKey(c.name, c.dmg) === k);
   return idx >= 0 ? { idx, item: crafterData.items[idx] } : null;
+}
+function findShopByCrafter(it) {
+  const k = itemKey(it.name, it.dmg);
+  const idx = shopItems.findIndex(s => itemKey(s.id, s.dmg) === k);
+  return idx >= 0 ? { idx, item: shopItems[idx] } : null;
 }
 function isInShop(name, dmg) {
   const k = itemKey(name, dmg);
@@ -645,19 +680,22 @@ function serializeHyperionDat() {
 }
 
 // --- Icon helper ---
-function findIcon(id) {
+function findIcon(id, dmg) {
   if (!id) return "";
   const low = id.toLowerCase();
+  const d = Math.floor(Number(dmg) || 0);
+  if (iconLookup[low + ":" + d]) return iconLookup[low + ":" + d];
   if (iconLookup[low]) return iconLookup[low];
   const parts = low.split(":");
   if (parts.length === 2) {
     const clean = parts[1].replace(/^(item|tile)\./, "");
+    if (iconLookup[parts[0] + ":" + clean + ":" + d]) return iconLookup[parts[0] + ":" + clean + ":" + d];
     if (iconLookup[parts[0] + ":" + clean]) return iconLookup[parts[0] + ":" + clean];
   }
   return "";
 }
-function iconHTML(id, explicitIcon) {
-  const src = explicitIcon || findIcon(id);
+function iconHTML(id, explicitIcon, dmg) {
+  const src = explicitIcon || findIcon(id, dmg);
   if (!src) return `<div class="icon-box empty">?</div>`;
   return `<div class="icon-box"><img src="${src}" loading="lazy" onerror="this.parentElement.innerHTML='?';this.parentElement.classList.add('empty')"></div>`;
 }
@@ -676,6 +714,17 @@ function renderShop() {
   fillCategorySelects();
   document.getElementById("shopCount").textContent = shopItems.length;
   document.getElementById("crafterCount").textContent = crafterData.items.length;
+  const linkedCnt = shopItems.filter(it => !!findCrafterByShop(it)).length;
+  const avgPrice = shopItems.length ? (shopItems.reduce((s, x) => s + (Number(x.price) || 0), 0) / shopItems.length).toFixed(2) : "0";
+  const statsEl = document.getElementById("shopStats");
+  if (statsEl) {
+    statsEl.innerHTML = `
+      <span class="badge ok">Товаров: ${shopItems.length}</span>
+      <span class="badge cyan">С автокрафтом: ${linkedCnt}</span>
+      <span class="badge">Средняя цена: ${avgPrice} эм.</span>
+      <span>Клик по ID копирует его · <span class="kbd">Ctrl+S</span> сохранить · <span class="kbd">/</span> поиск</span>
+    `;
+  }
   const q = document.getElementById("shopSearch").value.trim().toLowerCase();
   const cat = document.getElementById("shopCatFilter").value;
   const body = document.getElementById("shopBody");
@@ -688,13 +737,14 @@ function renderShop() {
     const crBtn = cr
       ? `<button class="sm in-craft" title="Изменить лимит в крафтере" onclick="openCrafterForShop(${idx})">Держать: ${cr.item.target}</button>`
       : `<button class="sm cyan" title="Добавить этот товар в автокрафт" onclick="openCrafterForShop(${idx})">+ В крафт</button>`;
+    const fullId = it.id + (it.dmg ? ":" + it.dmg : "");
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td>${iconHTML(it.id)}</td>
+      <td>${iconHTML(it.id, null, it.dmg)}</td>
       <td><input class="name-in" value="${escAttr(it.displayName)}" onchange="shopItems[${idx}].displayName=this.value.trim();persistLocal()"></td>
-      <td class="id-tag">${escAttr(it.id)}${it.dmg?":"+it.dmg:""}</td>
+      <td class="id-tag" title="Кликни, чтобы скопировать ID" onclick="copyId('${escAttr(fullId)}')">${escAttr(fullId)}</td>
       <td><select onchange="shopItems[${idx}].category=this.value;persistLocal()">${categories.map(c=>`<option value="${c.id}" ${c.id===it.category?"selected":""}>${c.name}</option>`).join("")}</select></td>
-      <td style="text-align:right"><input class="price-in" value="${it.price}" onchange="shopItems[${idx}].price=num(this.value);this.value=shopItems[${idx}].price;persistLocal()"></td>
+      <td style="text-align:right"><input class="price-in" value="${it.price}" onchange="shopItems[${idx}].price=num(this.value);this.value=shopItems[${idx}].price;persistLocal();renderCrafter()"></td>
       <td>${crBtn}</td>
       <td class="row-actions">
         <button class="sm" title="Вверх" onclick="moveItem(${idx},-1)">^</button>
@@ -745,13 +795,29 @@ function guessCategoryByMod(itemId) {
   return categories.find(c => c.id === "other")?.id || categories[0]?.id || "other";
 }
 
-function openAddShopItem(prefill) {
+function openShopForCrafter(crIdx) {
+  const cr = crafterData.items[crIdx];
+  const existing = findShopByCrafter(cr);
+  if (existing) {
+    openAddShopItem(existing.item, existing.idx);
+  } else {
+    openAddShopItem({
+      id: cr.name,
+      dmg: cr.dmg || 0,
+      displayName: stripMcCodes(cr.label),
+      price: 1
+    }, -1);
+  }
+}
+
+function openAddShopItem(prefill, editIdx) {
   fillCategorySelects();
+  editingShopIdx = (typeof editIdx === "number" && editIdx >= 0) ? editIdx : -1;
   const id = prefill?.id || "";
   document.getElementById("mName").value = prefill?.displayName || "";
   document.getElementById("mId").value = id;
   document.getElementById("mDmg").value = prefill?.dmg || 0;
-  document.getElementById("mPrice").value = prefill?.price || 1;
+  document.getElementById("mPrice").value = prefill?.price ?? 1;
   document.getElementById("mCat").value = prefill?.category || guessCategoryByMod(id);
   document.getElementById("mId").oninput = () => {
     const val = document.getElementById("mId").value.trim();
@@ -759,7 +825,10 @@ function openAddShopItem(prefill) {
       document.getElementById("mCat").value = guessCategoryByMod(val);
     }
   };
-  document.getElementById("itemModalTitle").textContent = prefill ? "Добавить из базы в магазин" : "Добавить товар вручную";
+  document.getElementById("itemModalTitle").textContent = editingShopIdx >= 0
+    ? "Изменить товар в магазине"
+    : (prefill ? "Добавить в магазин" : "Добавить товар вручную");
+  document.getElementById("itemModalSaveBtn").textContent = editingShopIdx >= 0 ? "Сохранить" : "Добавить";
   document.getElementById("itemModal").classList.add("open");
   setTimeout(() => document.getElementById("mPrice").focus(), 40);
 }
@@ -770,8 +839,21 @@ function confirmAddShopItem() {
   const price = num(document.getElementById("mPrice").value);
   const cat = document.getElementById("mCat").value || (categories[0]?.id || "other");
   if (!id || !name) return toast("Укажи ID и название", true);
-  shopItems.push({ id, dmg, displayName: name, price, category: cat });
-  persistLocal(); closeModal("itemModal"); renderShop(); toast("Добавлено: " + name);
+  if (editingShopIdx >= 0 && shopItems[editingShopIdx]) {
+    shopItems[editingShopIdx] = { id, dmg, displayName: name, price, category: cat };
+    toast("Обновлено в магазине: " + name);
+  } else {
+    const dupIdx = shopItems.findIndex(x => itemKey(x.id, x.dmg) === itemKey(id, dmg));
+    if (dupIdx >= 0) {
+      shopItems[dupIdx] = { id, dmg, displayName: name, price, category: cat };
+      toast("Обновлён товар в магазине: " + name);
+    } else {
+      shopItems.push({ id, dmg, displayName: name, price, category: cat });
+      toast("Добавлено в магазин: " + name);
+    }
+  }
+  editingShopIdx = -1;
+  persistLocal(); closeModal("itemModal"); renderShop(); renderCrafter();
 }
 
 // --- Crafter AE2 Tab ---
@@ -849,19 +931,20 @@ function renderCrafter() {
     if (filt === "high" && it.prio !== 1) return;
     if (q && !(String(it.label||"").toLowerCase().includes(q) || String(it.name||"").toLowerCase().includes(q))) return;
 
-    const shopBadge = isInShop(it.name, it.dmg) ? ` <span class="badge cyan">магазин</span>` : "";
+    const shopMatch = findShopByCrafter(it);
+    const shopBtn = shopMatch
+      ? `<button class="sm in-craft" title="Изменить цену в магазине" onclick="openShopForCrafter(${idx})">В магазе: ${shopMatch.item.price} эм.</button>`
+      : `<button class="sm primary" title="Добавить этот предмет в магазин" onclick="openShopForCrafter(${idx})">+ В магаз</button>`;
+    const fullId = it.name + (it.dmg ? ":" + it.dmg : "");
     const maxOrd = calcMaxOrder(it.batch, it.target);
     const tr = document.createElement("tr");
     if (it.paused) tr.className = "is-paused";
     tr.innerHTML = `
-      <td>${iconHTML(it.name)}</td>
+      <td>${iconHTML(it.name, null, it.dmg)}</td>
       <td>
-        <div style="display:flex;align-items:center;gap:6px">
-          <input class="name-in" value="${escAttr(stripMcCodes(it.label))}" onchange="crafterData.items[${idx}].label=stripMcCodes(this.value);crafterData.items[${idx}].customLabel=true;persistLocal()">
-          ${shopBadge}
-        </div>
+        <input class="name-in" value="${escAttr(stripMcCodes(it.label))}" onchange="crafterData.items[${idx}].label=stripMcCodes(this.value);crafterData.items[${idx}].customLabel=true;persistLocal()">
       </td>
-      <td class="id-tag">${escAttr(it.name)}${it.dmg?":"+it.dmg:""}</td>
+      <td class="id-tag" title="Кликни, чтобы скопировать ID" onclick="copyId('${escAttr(fullId)}')">${escAttr(fullId)}</td>
       <td style="text-align:right"><input class="num-in" type="number" min="1" value="${it.target}" onchange="crafterData.items[${idx}].target=Math.max(1,Math.floor(Number(this.value)||1));persistLocal();renderCrafter()"></td>
       <td style="text-align:right"><input class="num-in" type="number" min="1" value="${it.batch}" onchange="crafterData.items[${idx}].batch=Math.max(1,Math.floor(Number(this.value)||1));persistLocal();renderCrafter()"></td>
       <td class="smart-pill">до <b>${maxOrd}</b></td>
@@ -872,6 +955,7 @@ function renderCrafter() {
           <option value="3" ${it.prio===3?"selected":""}>Низкий</option>
         </select>
       </td>
+      <td>${shopBtn}</td>
       <td class="row-actions">
         <button class="sm ${it.paused?"paused-btn":""}" title="Пауза / Возобновить" onclick="crafterData.items[${idx}].paused=!crafterData.items[${idx}].paused;persistLocal();renderCrafter()">${it.paused?"Старт":"Пауза"}</button>
         <button class="sm danger" title="Удалить" onclick="delCrafterItem(${idx})">X</button>
@@ -965,9 +1049,13 @@ function buildCatalogIndex() {
   const mods = {};
   catalogItems.forEach(it => {
     if (it.icon) {
-      iconLookup[it.id.toLowerCase()] = it.icon;
-      const clean = it.id.toLowerCase().replace(/:(item|tile)\./, ":");
-      iconLookup[clean] = it.icon;
+      const idLow = it.id.toLowerCase();
+      const d = Math.floor(Number(it.dmg) || 0);
+      iconLookup[idLow + ":" + d] = it.icon;
+      if (!iconLookup[idLow]) iconLookup[idLow] = it.icon;
+      const clean = idLow.replace(/:(item|tile)\./, ":");
+      iconLookup[clean + ":" + d] = it.icon;
+      if (!iconLookup[clean]) iconLookup[clean] = it.icon;
     }
     mods[it.mod] = it.modName || it.mod;
   });
@@ -1156,7 +1244,7 @@ async function loadFromGitHub() {
       const parsedHy = parseHyperionDat(b64DecodeUtf8(hy.content));
       if (parsedHy.items.length) crafterData = parsedHy;
     }
-    persistLocal(); renderShop(); renderCrafter(); renderMeta();
+    persistLocal(true); setDirty(false); renderShop(); renderCrafter(); renderMeta();
     toast(`Загружено: магаз ${shopItems.length}, крафтер ${crafterData.items.length}`);
   } catch (e) { toast("Ошибка GitHub: " + e.message, true); }
 }
@@ -1179,9 +1267,26 @@ async function saveToGitHub() {
     await ghPutFile("categories.txt", serializeCats(categories), msg);
     if (currencies.length) await ghPutFile("currencies.txt", serializeCurs(currencies), msg);
     await ghPutFile("hyperion_ac.dat", serializeHyperionDat(), msg);
+    setDirty(false);
     toast("Сохранено на GitHub! Магазин и крафтер обновятся сами");
   } catch (e) { toast("Ошибка сохранения: " + e.message, true); }
 }
+
+// Keyboard shortcuts: Esc closes modal, / focuses search, Ctrl+S saves to GitHub
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    document.querySelectorAll(".modal-bg.open").forEach(m => m.classList.remove("open"));
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+    e.preventDefault();
+    saveToGitHub();
+  } else if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) {
+    e.preventDefault();
+    const activeTab = document.querySelector(".tab.active")?.dataset?.tab;
+    const searchMap = { shop: "shopSearch", crafter: "crSearch", catalog: "catSearch" };
+    const el = document.getElementById(searchMap[activeTab]);
+    if (el) el.focus();
+  }
+});
 
 // Auto-load catalog.json when served over HTTP / GitHub Pages
 (async () => {
