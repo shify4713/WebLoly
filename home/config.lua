@@ -25,8 +25,8 @@ local Config = {
     autoSync = {
         enabled = true,
         interval = 60,     -- проверка каждые 60 секунд
-        repoBase = "",     -- впиши raw-адрес папки с репозитория
-        githubToken = "",  -- если репо Private: вставь read-only Fine-grained PAT (Contents: Read)
+        repoBase = "https://raw.githubusercontent.com/shify4713/lua/main/loly_shop_recovered",     -- впиши raw-адрес папки с репозитория
+        githubToken = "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",  -- если репо Private: вставь read-only Fine-grained PAT (Contents: Read)
     },
 
     -- Currency settings for balance top-up
