@@ -1,0 +1,261 @@
+{
+    {
+        id = "DraconicEvolution:wyvernHelm",
+        dmg = 0,
+        displayName = "Шлем Виверны",
+        price = 850,
+        category = "draconic_evolution"
+    },
+    {
+        id = "DraconicEvolution:wyvernChest",
+        dmg = 0,
+        displayName = "Нагрудник Виверны",
+        price = 1350,
+        category = "draconic_evolution"
+    },
+    {
+        id = "DraconicEvolution:wyvernLeggs",
+        dmg = 0,
+        displayName = "Поножи Виверны",
+        price = 1150,
+        category = "draconic_evolution"
+    },
+    {
+        id = "DraconicEvolution:wyvernBoots",
+        dmg = 0,
+        displayName = "Ботинки Виверны",
+        price = 850,
+        category = "draconic_evolution"
+    },
+    {
+        id = "DraconicEvolution:wyvernSword",
+        dmg = 0,
+        displayName = "Меч Виверны",
+        price = 1100,
+        category = "draconic_evolution"
+    },
+    {
+        id = "DraconicEvolution:wyvernPickaxe",
+        dmg = 0,
+        displayName = "Кирка Виверны",
+        price = 1190,
+        category = "draconic_evolution"
+    },
+    {
+        id = "DraconicEvolution:wyvernShovel",
+        dmg = 0,
+        displayName = "Лопата Виверны",
+        price = 950,
+        category = "draconic_evolution"
+    },
+    {
+        id = "DraconicEvolution:wyvernBow",
+        dmg = 0,
+        displayName = "Лук Виверны",
+        price = 1250,
+        category = "draconic_evolution"
+    },
+    {
+        id = "DraconicEvolution:draconiumFluxCapacitor",
+        dmg = 0,
+        displayName = "Флаксовый конденсатор Виверны",
+        price = 580,
+        category = "draconic_evolution"
+    },
+    {
+        id = "DraconicEvolution:wyvernCore",
+        dmg = 0,
+        displayName = "Ядро Виверны",
+        price = 164,
+        category = "draconic_evolution"
+    },
+    {
+        id = "DraconicEvolution:draconicCore",
+        dmg = 0,
+        displayName = "Драконье ядро",
+        price = 18,
+        category = "draconic_evolution"
+    },
+    {
+        id = "DraconicEvolution:draconiumIngot",
+        dmg = 0,
+        displayName = "Дракониевый слиток",
+        price = 0.3,
+        category = "draconic_evolution"
+    },
+    {
+        id = "DraconicEvolution:draconium",
+        dmg = 0,
+        displayName = "Дракониевый блок",
+        price = 10,
+        category = "draconic_evolution"
+    },
+    {
+        id = "DraconicEvolution:draconium",
+        dmg = 2,
+        displayName = "Заряженный дракониевый блок",
+        price = 10,
+        category = "draconic_evolution"
+    },
+    {
+        id = "DraconicEvolution:energyInfuser",
+        dmg = 0,
+        displayName = "Наполнитель энергии",
+        price = 220,
+        category = "draconic_evolution"
+    },
+    {
+        id = "StrangerMind:Void",
+        dmg = 0,
+        displayName = "Виверн плата",
+        price = 6000,
+        category = "draconic_evolution"
+    },
+    {
+        id = "StrangerMind:purplealloyIngot",
+        dmg = 0,
+        displayName = "Пробуждённый виверн слиток",
+        price = 3,
+        category = "draconic_evolution"
+    },
+    {
+        id = "IC2:item.itemOreIridium",
+        dmg = 0,
+        displayName = "Иридиевая руда",
+        price = 30,
+        category = "industrial_craft"
+    },
+    {
+        id = "IC2:itemPartIridium",
+        dmg = 0,
+        displayName = "Иридиевая пластина",
+        price = 140,
+        category = "industrial_craft"
+    },
+    {
+        id = "IC2:itemPartAlloy",
+        dmg = 0,
+        displayName = "Композитный сплав",
+        price = 1.5,
+        category = "industrial_craft"
+    },
+    {
+        id = "IC2:itemPartCircuitAdv",
+        dmg = 0,
+        displayName = "Улучшенная электросхема",
+        price = 8,
+        category = "industrial_craft"
+    },
+    {
+        id = "IC2:item.itemPartCarbonPlate",
+        dmg = 0,
+        displayName = "Углепластик",
+        price = 1.2,
+        category = "industrial_craft"
+    },
+    {
+        id = "AdvancedSolarPanel:BlockAdvSolarPanel",
+        dmg = 0,
+        displayName = "Улучшенная солнечная панель",
+        price = 45,
+        category = "industrial_craft"
+    },
+    {
+        id = "AdvancedSolarPanel:BlockAdvSolarPanel",
+        dmg = 1,
+        displayName = "Гибридная солнечная панель",
+        price = 160,
+        category = "industrial_craft"
+    },
+    {
+        id = "AdvancedSolarPanel:BlockAdvSolarPanel",
+        dmg = 2,
+        displayName = "Солнечная панель III",
+        price = 320,
+        category = "industrial_craft"
+    },
+    {
+        id = "appliedenergistics2:item.ItemBasicStorageCell.64k",
+        dmg = 0,
+        displayName = "МЭ ячейка хранения 64k",
+        price = 95,
+        category = "applied_energistics"
+    },
+    {
+        id = "appliedenergistics2:tile.BlockController",
+        dmg = 0,
+        displayName = "МЭ контроллер",
+        price = 55,
+        category = "applied_energistics"
+    },
+    {
+        id = "appliedenergistics2:tile.BlockInterface",
+        dmg = 0,
+        displayName = "МЭ интерфейс",
+        price = 25,
+        category = "applied_energistics"
+    },
+    {
+        id = "appliedenergistics2:item.ItemMaterial",
+        dmg = 23,
+        displayName = "Вычислительный процессор",
+        price = 4,
+        category = "applied_energistics"
+    },
+    {
+        id = "appliedenergistics2:item.ItemMaterial",
+        dmg = 24,
+        displayName = "Инженерный процессор",
+        price = 6,
+        category = "applied_energistics"
+    },
+    {
+        id = "appliedenergistics2:item.ItemMaterial",
+        dmg = 22,
+        displayName = "Логический процессор",
+        price = 3.5,
+        category = "applied_energistics"
+    },
+    {
+        id = "ThermalDynamics:ThermalDynamics_0",
+        dmg = 6,
+        displayName = "Криостабилизированная флаксовая труба",
+        price = 2.5,
+        category = "thermal_dynamics"
+    },
+    {
+        id = "ThermalExpansion:Frame",
+        dmg = 0,
+        displayName = "Рамка механизма",
+        price = 5,
+        category = "thermal_dynamics"
+    },
+    {
+        id = "ThermalExpansion:Machine",
+        dmg = 0,
+        displayName = "Красная печь",
+        price = 18,
+        category = "thermal_dynamics"
+    },
+    {
+        id = "ThermalExpansion:Machine",
+        dmg = 1,
+        displayName = "Измельчитель",
+        price = 22,
+        category = "thermal_dynamics"
+    },
+    {
+        id = "PowerUtils:BlockMain",
+        dmg = 0,
+        displayName = "Универсальный генератор (Конвертер)",
+        price = 450,
+        category = "other"
+    },
+    {
+        id = "ExtraUtilities:unstableingot",
+        dmg = 2,
+        displayName = "Мобиус Стабильный слиток",
+        price = 10,
+        category = "other"
+    }
+}
