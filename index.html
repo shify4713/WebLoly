@@ -3,36 +3,45 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LOLY SHOP — Веб-админка</title>
+<title>LOLY SHOP &amp; AE2 HYPERION — Веб-админка</title>
 <style>
   :root{
     --bg:#10141c;--panel:#171d28;--header:#1e2634;--alt:#141a24;
     --border:#2b364a;--text:#f1f5f9;--muted:#94a3b8;--dim:#64748b;
-    --emerald:#00a87e;--emerald-h:#008f6b;--cyan:#38bdf8;--gold:#fbbf24;
-    --red:#ef4444;--red-d:#dc2626;--amber:#f59e0b;
+    --emerald:#00a87e;--emerald-h:#008f6b;--cyan:#38bdf8;--cyan-d:#0284c7;
+    --gold:#fbbf24;--red:#ef4444;--red-d:#dc2626;--amber:#f59e0b;
+    --violet:#a78bfa;
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,Segoe UI,Roboto,Arial,sans-serif}
   header{position:sticky;top:0;z-index:20;background:var(--header);border-bottom:2px solid var(--emerald);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
   .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:.3px}
   .brand .gem{color:var(--emerald)}
-  .badge{font-size:11px;padding:2px 8px;border-radius:999px;background:#0f172a;border:1px solid var(--border);color:var(--muted);font-weight:600}
+  .badge{font-size:11px;padding:2px 8px;border-radius:999px;background:#0f172a;border:1px solid var(--border);color:var(--muted);font-weight:600;white-space:nowrap}
   .badge.ok{color:#34d399;border-color:#065f46;background:#052e23}
+  .badge.cyan{color:#38bdf8;border-color:#0369a1;background:#082f49}
+  .badge.warn{color:#fbbf24;border-color:#92400e;background:#451a03}
   .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   button,.btn{background:#222b3b;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;transition:.12s}
-  button:hover{background:#2b364a}
+  button:hover,.btn:hover{background:#2b364a}
   button.primary{background:var(--emerald);border-color:var(--emerald);color:#fff}
   button.primary:hover{background:var(--emerald-h)}
+  button.cyan{background:var(--cyan-d);border-color:var(--cyan-d);color:#fff}
+  button.cyan:hover{background:#0369a1}
   button.gold{background:var(--amber);border-color:var(--amber);color:#0f172a}
   button.danger{background:var(--red-d);border-color:var(--red-d);color:#fff}
   button.sm{padding:4px 8px;font-size:12px;border-radius:6px}
+  button.in-craft{background:#052e23;border-color:#059669;color:#34d399}
+  button.in-craft:hover{background:#064e3b}
+  button.paused-btn{background:#451a03;border-color:#b45309;color:#fbbf24}
   button:disabled{opacity:.45;cursor:not-allowed}
   input,select{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:6px 10px;font-size:13px;outline:none}
   input:focus,select:focus{border-color:var(--cyan)}
-  main{max-width:1280px;margin:0 auto;padding:16px}
+  main{max-width:1360px;margin:0 auto;padding:16px}
   .tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
   .tab{padding:8px 16px;border-radius:9px;background:var(--panel);border:1px solid var(--border);color:var(--muted)}
   .tab.active{background:var(--emerald);border-color:var(--emerald);color:#fff}
+  .tab.active.crafter-tab{background:var(--cyan-d);border-color:var(--cyan-d);color:#fff}
   .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px}
   .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
   .filters input[type=search]{flex:1;min-width:220px}
@@ -40,19 +49,29 @@
   th,td{padding:8px 8px;border-bottom:1px solid #222c3c;text-align:left;vertical-align:middle}
   th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;background:var(--header)}
   tr:nth-child(even) td{background:var(--alt)}
+  tr.is-paused td{opacity:.62}
   .icon-box{width:32px;height:32px;border-radius:6px;background:#0d1117;border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
   .icon-box img{width:28px;height:28px;image-rendering:pixelated;object-fit:contain}
   .icon-box.empty{color:var(--dim);font-size:11px}
   .id-tag{font:11.5px ui-monospace,Consolas,monospace;color:var(--muted)}
-  .price-in{width:96px;color:var(--gold);font-weight:700;text-align:right}
-  .name-in{width:100%;min-width:170px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+  .price-in{width:92px;color:var(--gold);font-weight:700;text-align:right}
+  .num-in{width:84px;color:var(--cyan);font-weight:700;text-align:right}
+  .name-in{width:100%;min-width:160px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
   .item-card{background:var(--alt);border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;gap:10px;align-items:center}
   .item-card .meta{flex:1;min-width:0}
   .item-card .title{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .item-card .sub{font:11px ui-monospace,Consolas,monospace;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-btns{display:flex;flex-direction:column;gap:4px;flex-shrink:0}
   .row-actions{display:flex;gap:4px;white-space:nowrap}
   .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .cfg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;padding:12px;background:var(--alt);border:1px solid var(--border);border-radius:10px;margin-bottom:12px}
+  .cfg-item label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
+  .cfg-item input[type=number]{width:100%}
+  .check-row{display:flex;align-items:center;gap:8px;padding-top:18px;font-size:13px;font-weight:600;cursor:pointer}
+  .check-row input{width:16px;height:16px;accent-color:var(--emerald)}
+  .smart-pill{font:11px ui-monospace,Consolas,monospace;color:var(--muted);white-space:nowrap}
+  .smart-pill b{color:#34d399}
   @media(max-width:860px){.two-col{grid-template-columns:1fr}}
   .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
   .modal-bg.open{display:flex}
@@ -66,25 +85,27 @@
   .toast.err{border-color:var(--red);color:#fecaca}
   .hidden{display:none!important}
   .pager{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:12px}
+  .stats-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:12.5px;color:var(--muted)}
 </style>
 </head>
 <body>
 <header>
   <div class="brand">
-    <span class="gem">◆</span> LOLY SHOP
+    <span class="gem">◆</span> LOLY SHOP &amp; HYPERION
     <span id="authBadge" class="badge">Только просмотр</span>
   </div>
   <div class="toolbar">
     <button onclick="openSettings()">GitHub / Токен</button>
     <button onclick="loadFromGitHub()">Загрузить с GitHub</button>
     <button id="saveGhBtn" class="primary" onclick="saveToGitHub()">Сохранить на GitHub</button>
-    <button class="gold" onclick="exportMenu()">Скачать .txt</button>
+    <button class="gold" onclick="exportMenu()">Скачать файлы</button>
   </div>
 </header>
 
 <main>
   <div class="tabs">
     <button class="tab active" data-tab="shop" onclick="switchTab('shop')">Магазин (<span id="shopCount">0</span>)</button>
+    <button class="tab crafter-tab" data-tab="crafter" onclick="switchTab('crafter')">Крафтер AE2 (<span id="crafterCount">0</span>)</button>
     <button class="tab" data-tab="catalog" onclick="switchTab('catalog')">База предметов (<span id="catalogCount">0</span>)</button>
     <button class="tab" data-tab="meta" onclick="switchTab('meta')">Категории и курс приёма</button>
   </div>
@@ -106,7 +127,8 @@
             <th>ID / DMG</th>
             <th>Категория</th>
             <th style="text-align:right">Цена (эм.)</th>
-            <th style="width:120px">Порядок / Удалить</th>
+            <th style="width:110px">Крафтер AE2</th>
+            <th style="width:110px">Порядок / X</th>
           </tr>
         </thead>
         <tbody id="shopBody"></tbody>
@@ -114,7 +136,91 @@
     </div>
   </section>
 
-  <!-- TAB 2: CATALOG -->
+  <!-- TAB 2: AE2 CRAFTER (HYPERION) -->
+  <section id="tab-crafter" class="card hidden">
+    <div class="filters">
+      <input id="crSearch" type="search" placeholder="Поиск в автокрафте (название / ID)..." oninput="renderCrafter()">
+      <select id="crFilter" onchange="renderCrafter()">
+        <option value="all">Все позиции</option>
+        <option value="active">Активные</option>
+        <option value="paused">На паузе</option>
+        <option value="shop">Только из магазина</option>
+        <option value="high">Высокий приоритет</option>
+      </select>
+      <button id="crRunBtn" class="primary" onclick="toggleCrafterRun()">● Автокрафт: ВКЛ</button>
+      <button onclick="document.getElementById('crCfgBox').classList.toggle('hidden')">Настройки HYPERION</button>
+      <button class="cyan" onclick="openAddCrafterItem()">+ Добавить</button>
+      <label class="btn">Импорт .dat<input type="file" accept=".dat,.lua,.txt" class="hidden" onchange="importFile(event,'crafter')"></label>
+      <button class="gold" onclick="downloadText('hyperion_ac.dat', serializeHyperionDat())">Скачать .dat</button>
+    </div>
+
+    <div id="crCfgBox" class="cfg-grid hidden">
+      <div class="cfg-item">
+        <label>Макс. множитель умной пачки</label>
+        <input id="ccMaxMult" type="number" min="1" max="64" onchange="updateCrCfg('maxBatchMult',this.value)">
+      </div>
+      <div class="cfg-item">
+        <label>Цикл проверки МЭ (сек)</label>
+        <input id="ccScan" type="number" min="2" onchange="updateCrCfg('scanInterval',this.value)">
+      </div>
+      <div class="cfg-item">
+        <label>Пауза между заказами (сек)</label>
+        <input id="ccCraft" type="number" min="1" onchange="updateCrCfg('craftInterval',this.value)">
+      </div>
+      <div class="cfg-item">
+        <label>Макс. крафтов одновременно</label>
+        <input id="ccMaxConc" type="number" min="1" max="32" onchange="updateCrCfg('maxConcurrent',this.value)">
+      </div>
+      <div class="cfg-item">
+        <label>Резерв ЦП для игрока</label>
+        <input id="ccResCpu" type="number" min="0" onchange="updateCrCfg('reserveCpus',this.value)">
+      </div>
+      <div class="cfg-item">
+        <label>Мин. заряд МЭ (%)</label>
+        <input id="ccMinPwr" type="number" min="0" max="100" onchange="updateCrCfg('minPowerPct',this.value)">
+      </div>
+      <div class="cfg-item">
+        <label>Таймаут задачи (сек)</label>
+        <input id="ccTimeout" type="number" min="30" onchange="updateCrCfg('craftTimeout',this.value)">
+      </div>
+      <div class="cfg-item">
+        <label>Пауза при отказе (сек)</label>
+        <input id="ccFailCd" type="number" min="5" onchange="updateCrCfg('failCooldown',this.value)">
+      </div>
+      <div class="cfg-item">
+        <label>Пауза после крафта (сек)</label>
+        <input id="ccDoneCd" type="number" min="1" onchange="updateCrCfg('doneCooldown',this.value)">
+      </div>
+      <div class="cfg-item">
+        <label>Интервал синка GitHub (сек)</label>
+        <input id="ccSyncInt" type="number" min="30" onchange="updateCrCfg('syncInterval',this.value)">
+      </div>
+      <label class="check-row"><input id="ccSmart" type="checkbox" onchange="updateCrCfgBool('smartBatch',this.checked)"> Умная пачка (без спама)</label>
+      <label class="check-row"><input id="ccAutoSync" type="checkbox" onchange="updateCrCfgBool('autoSync',this.checked)"> Автосинк в игре</label>
+    </div>
+
+    <div class="stats-bar" id="crStats"></div>
+
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:40px"></th>
+            <th>Название</th>
+            <th>ID / DMG</th>
+            <th style="text-align:right">Держать (target)</th>
+            <th style="text-align:right">Пачка (batch)</th>
+            <th>Макс. заказ</th>
+            <th>Приоритет</th>
+            <th style="width:120px">Пауза / X</th>
+          </tr>
+        </thead>
+        <tbody id="crafterBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 3: CATALOG -->
   <section id="tab-catalog" class="card hidden">
     <div class="filters">
       <input id="catSearch" type="search" placeholder="Поиск по всем предметам (рус/англ/ID)..." oninput="catalogPage=1;renderCatalog()">
@@ -126,7 +232,7 @@
     <div id="catalogPager" class="pager"></div>
   </section>
 
-  <!-- TAB 3: CATEGORIES & CURRENCIES -->
+  <!-- TAB 4: CATEGORIES & CURRENCIES -->
   <section id="tab-meta" class="hidden">
     <div class="two-col">
       <div class="card">
@@ -156,15 +262,15 @@
 <!-- SETTINGS MODAL -->
 <div id="settingsModal" class="modal-bg">
   <div class="modal">
-    <h3>Подключение к GitHub и защита</h3>
+    <h3>Подключение к GitHub (LOLY SHOP + HYPERION)</h3>
     <div class="field"><label>Владелец (username)</label><input id="ghOwner" placeholder="shify4713"></div>
     <div class="field"><label>Репозиторий</label><input id="ghRepo" placeholder="lua"></div>
     <div class="field"><label>Ветка</label><input id="ghBranch" placeholder="main"></div>
-    <div class="field"><label>Папка магазина в репозитории</label><input id="ghPath" placeholder="loly_shop_recovered/home"></div>
+    <div class="field"><label>Папка данных (магазин + hyperion_ac.dat)</label><input id="ghPath" placeholder="loly_shop_recovered/home"></div>
     <div class="field">
-      <label>Твой GitHub Token (PAT, хранится ТОЛЬКО в этом браузере)</label>
-      <input id="ghToken" type="password" placeholder="github_pat_...">
-      <div class="hint">Создай Fine-grained token только для репозитория с правом Contents: Read &amp; Write. Без токена никто не сможет сохранять изменения.</div>
+      <label>Твой GitHub Token (хранится ТОЛЬКО в этом браузере)</label>
+      <input id="ghToken" type="password" placeholder="ghp_...">
+      <div class="hint">Используй Classic Token (ghp_...) с правом repo. Одни и те же файлы sync'аются и в магазин, и в AE2_HYPERION.lua через /home/config.lua.</div>
     </div>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
       <button onclick="closeModal('settingsModal')">Отмена</button>
@@ -173,7 +279,7 @@
   </div>
 </div>
 
-<!-- ADD ITEM MODAL -->
+<!-- ADD SHOP ITEM MODAL -->
 <div id="itemModal" class="modal-bg">
   <div class="modal">
     <h3 id="itemModalTitle">Добавить товар</h3>
@@ -191,11 +297,103 @@
   </div>
 </div>
 
+<!-- ADD / EDIT CRAFTER ITEM MODAL -->
+<div id="crafterModal" class="modal-bg">
+  <div class="modal">
+    <h3 id="crModalTitle">В автокрафт (AE2 HYPERION)</h3>
+    <div class="field"><label>Название</label><input id="cLabel" placeholder="Эл.Схема"></div>
+    <div class="field"><label>ID предмета</label><input id="cName" placeholder="IC2:item.itemPartCircuit"></div>
+    <div class="field" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+      <div><label>DMG (meta)</label><input id="cDmg" type="number" value="0"></div>
+      <div><label>Держать (target)</label><input id="cTarget" type="number" min="1" value="64"></div>
+      <div><label>Пачка (batch)</label><input id="cBatch" type="number" min="1" value="16"></div>
+    </div>
+    <div class="field">
+      <label>Приоритет</label>
+      <select id="cPrio">
+        <option value="1">Высокий (1)</option>
+        <option value="2" selected>Норма (2)</option>
+        <option value="3">Низкий (3)</option>
+      </select>
+    </div>
+    <div id="cSmartHint" class="hint"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+      <button onclick="closeModal('crafterModal')">Отмена</button>
+      <button class="cyan" onclick="confirmAddCrafterItem()">Сохранить в крафтер</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 
 <script>
 const DEFAULT_CFG = { owner: "shify4713", repo: "lua", branch: "main", path: "loly_shop_recovered/home", token: "" };
 let cfg = Object.assign({}, DEFAULT_CFG, JSON.parse(localStorage.getItem("loly_cfg") || "{}"));
+
+const DEFAULT_CR_CFG = {
+  scanInterval: 9,
+  craftInterval: 4,
+  maxConcurrent: 5,
+  reserveCpus: 2,
+  minPowerPct: 10,
+  craftTimeout: 360,
+  smartBatch: true,
+  maxBatchMult: 8,
+  failCooldown: 30,
+  doneCooldown: 8,
+  autoSync: true,
+  syncInterval: 60
+};
+
+const SEED_CRAFTER_ITEMS = [
+  {label:"Солнечная панель 1-го уровня",dmg:0,target:109,name:"AdvancedSolarPanel:BlockAdvSolarPanel",customLabel:false,batch:32,prio:2,current:128,paused:false},
+  {label:"Эл.Схема",dmg:0,target:5427,name:"IC2:item.itemPartCircuit",customLabel:true,batch:4096,prio:2,current:7940,paused:false},
+  {label:"Инженерный процессор",dmg:24,target:2458,name:"appliedenergistics2:item.ItemMultiMaterial",customLabel:true,batch:1024,prio:1,current:7268,paused:false},
+  {label:"Логический процессор",dmg:22,target:2458,name:"appliedenergistics2:item.ItemMultiMaterial",customLabel:true,batch:2048,prio:1,current:4946,paused:false},
+  {label:"Вычислительный процессор",dmg:23,target:2765,name:"appliedenergistics2:item.ItemMultiMaterial",customLabel:true,batch:1024,prio:1,current:4887,paused:false},
+  {label:"Отпечатанный кремний",dmg:20,target:2067,name:"appliedenergistics2:item.ItemMultiMaterial",customLabel:true,batch:1024,prio:2,current:5398,paused:false},
+  {label:"Ул. Электро схема",dmg:0,target:609,name:"IC2:item.itemPartCircuitAdv",customLabel:true,batch:256,prio:2,current:706,paused:false},
+  {label:"Инженерный контур",dmg:17,target:324,name:"appliedenergistics2:item.ItemMultiMaterial",customLabel:true,batch:128,prio:2,current:1437,paused:false},
+  {label:"Вычислительный контур",dmg:16,target:324,name:"appliedenergistics2:item.ItemMultiMaterial",customLabel:true,batch:128,prio:2,current:413,paused:false},
+  {label:"Камень",dmg:0,target:1093,name:"minecraft:stone",customLabel:true,batch:256,prio:2,current:1346,paused:false},
+  {label:"Стекло",dmg:0,target:6221,name:"minecraft:glass",customLabel:true,batch:1024,prio:2,current:6360,paused:false},
+  {label:"Песок",dmg:0,target:5530,name:"minecraft:sand",customLabel:true,batch:1024,prio:2,current:6556,paused:false},
+  {label:"ME кабель",dmg:16,target:64,name:"appliedenergistics2:item.ItemMultiPart",customLabel:true,batch:16,prio:2,current:117,paused:false},
+  {label:"ME Interface",dmg:0,target:20,name:"appliedenergistics2:tile.BlockInterface",customLabel:false,batch:10,prio:2,current:22,paused:false},
+  {label:"Энерго труба",dmg:2,target:64,name:"EnderIO:itemPowerConduit",customLabel:true,batch:16,prio:2,current:73,paused:false},
+  {label:"Предмет труба",dmg:0,target:64,name:"EnderIO:itemItemConduit",customLabel:true,batch:16,prio:2,current:139,paused:false},
+  {label:"Композит",dmg:0,target:300,name:"IC2:item.itemPartAlloy",customLabel:true,batch:128,prio:2,current:378,paused:false},
+  {label:"Очищ железо",dmg:0,target:2277,name:"IC2:item.itemIngotAdvIron",customLabel:true,batch:1024,prio:2,current:2656,paused:false},
+  {label:"Дуб доски",dmg:0,target:1000,name:"minecraft:planks",customLabel:true,batch:400,prio:2,current:1092,paused:false},
+  {label:"Палка",dmg:0,target:1000,name:"minecraft:stick",customLabel:true,batch:100,prio:2,current:4439,paused:false},
+  {label:"Вибро кристалл",dmg:6,target:16,name:"EnderIO:itemMaterial",customLabel:true,batch:8,prio:2,current:17,paused:false},
+  {label:"8-слойка",dmg:2,target:15,name:"EnderIO:itemBasicCapacitor",customLabel:true,batch:10,prio:2,current:23,paused:false},
+  {label:"Наэлектризованная сталь",dmg:0,target:500,name:"EnderIO:itemAlloy",customLabel:true,batch:130,prio:2,current:586,paused:false},
+  {label:"Аккум",dmg:0,target:324,name:"IC2:item.itemBatRE",customLabel:true,batch:128,prio:2,current:392,paused:false},
+  {label:"Поршень",dmg:0,target:96,name:"minecraft:piston",customLabel:true,batch:32,prio:2,current:128,paused:false},
+  {label:"Медный кабель",dmg:0,target:11389,name:"IC2:item.ic2cable",customLabel:true,batch:8192,prio:2,current:21728,paused:false},
+  {label:"Черная Сталь",dmg:6,target:2000,name:"EnderIO:itemAlloy",customLabel:true,batch:200,prio:2,current:2005,paused:false},
+  {label:"Шарик темной стали",dmg:7,target:1500,name:"EnderIO:itemMaterial",customLabel:true,batch:200,prio:1,current:1501,paused:false},
+  {label:"Логический контур",dmg:18,target:2458,name:"appliedenergistics2:item.ItemMultiMaterial",customLabel:true,batch:1024,prio:2,current:5654,paused:false},
+  {label:"Расплавленный кварц",dmg:0,target:300,name:"EnderIO:blockFusedQuartz",customLabel:true,batch:100,prio:2,current:343,paused:false},
+  {label:"Кремний",dmg:0,target:1000,name:"EnderIO:itemMaterial",customLabel:true,batch:400,prio:2,current:5182,paused:false},
+  {label:"Бронза",dmg:0,target:1000,name:"IC2:item.itemIngotBronze",customLabel:true,batch:400,prio:2,current:1044,paused:false},
+  {label:"Продвинутая печатная плата",dmg:1,target:128,name:"Forestry:chipsets",customLabel:true,batch:16,prio:2,current:129,paused:false},
+  {label:"Проводящее железо",dmg:4,target:1000,name:"EnderIO:itemAlloy",customLabel:true,batch:100,prio:2,current:1507,paused:false},
+  {label:"Инвар",dmg:72,target:2000,name:"ThermalFoundation:material",customLabel:true,batch:200,prio:2,current:2311,paused:false},
+  {label:"Углепластик",dmg:0,target:11524,name:"IC2:item.itemPartCarbonPlate",customLabel:true,batch:4096,prio:2,current:21945,paused:false},
+  {label:"Корпус меха",dmg:0,target:200,name:"IC2:blockMachine",customLabel:true,batch:128,prio:2,current:213,paused:false},
+  {label:"Вибро слиток",dmg:2,target:2000,name:"EnderIO:itemAlloy",customLabel:true,batch:200,prio:2,current:2002,paused:false},
+  {label:"Пульсирующее железо",dmg:5,target:2000,name:"EnderIO:itemAlloy",customLabel:true,batch:200,prio:2,current:2711,paused:false},
+  {label:"Энерго сплав",dmg:1,target:2000,name:"EnderIO:itemAlloy",customLabel:true,batch:200,prio:2,current:2075,paused:false},
+  {label:"Эндериум слиток",dmg:76,target:200,name:"ThermalFoundation:material",customLabel:true,batch:16,prio:2,current:294,paused:false},
+  {label:"Электрумовый слиток",dmg:71,target:500,name:"ThermalFoundation:material",customLabel:true,batch:64,prio:2,current:505,paused:false},
+  {label:"Соулнарий",dmg:7,target:200,name:"EnderIO:itemAlloy",customLabel:true,batch:16,prio:2,current:209,paused:false},
+  {label:"Солнечная панель 3-го уровня",dmg:2,target:20,name:"AdvancedSolarPanel:BlockAdvSolarPanel",customLabel:false,batch:16,prio:2,current:37,paused:false},
+  {label:"Draconium Block",dmg:0,target:600,name:"DraconicEvolution:draconium",customLabel:false,batch:100,prio:2,current:652,paused:false},
+  {label:"Charged Draconium Block",dmg:2,target:32,name:"DraconicEvolution:draconium",customLabel:false,batch:16,prio:2,current:41,paused:false},
+  {label:"Iridium Plate",dmg:0,target:16,name:"IC2:item.itemPartIridium",customLabel:false,batch:16,prio:2,current:32,paused:false}
+];
 
 let shopItems = JSON.parse(localStorage.getItem("loly_items") || "[]");
 let categories = JSON.parse(localStorage.getItem("loly_cats") || JSON.stringify([
@@ -206,10 +404,29 @@ let categories = JSON.parse(localStorage.getItem("loly_cats") || JSON.stringify(
   { id: "other", name: "Другое" }
 ]));
 let currencies = JSON.parse(localStorage.getItem("loly_curs") || "[]");
+
+let crafterData = (() => {
+  try {
+    const raw = localStorage.getItem("loly_crafter");
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.items)) {
+        return {
+          running: typeof parsed.running === "boolean" ? parsed.running : true,
+          cfg: Object.assign({}, DEFAULT_CR_CFG, parsed.cfg || {}),
+          items: parsed.items
+        };
+      }
+    }
+  } catch (_) {}
+  return { running: true, cfg: Object.assign({}, DEFAULT_CR_CFG), items: SEED_CRAFTER_ITEMS.map(x => Object.assign({}, x)) };
+})();
+
 let catalogItems = [];
 let iconLookup = {};
 let catalogPage = 1;
 const PAGE_SIZE = 60;
+let editingCrafterIdx = -1;
 
 function toast(msg, err) {
   const el = document.getElementById("toast");
@@ -224,19 +441,36 @@ function persistLocal() {
   localStorage.setItem("loly_items", JSON.stringify(shopItems));
   localStorage.setItem("loly_cats", JSON.stringify(categories));
   localStorage.setItem("loly_curs", JSON.stringify(currencies));
+  localStorage.setItem("loly_crafter", JSON.stringify(crafterData));
+}
+
+function itemKey(name, dmg) {
+  return String(name || "").trim() + ":" + Math.floor(Number(dmg) || 0);
+}
+function findCrafterByShop(it) {
+  const k = itemKey(it.id, it.dmg);
+  const idx = crafterData.items.findIndex(c => itemKey(c.name, c.dmg) === k);
+  return idx >= 0 ? { idx, item: crafterData.items[idx] } : null;
+}
+function isInShop(name, dmg) {
+  const k = itemKey(name, dmg);
+  return shopItems.some(s => itemKey(s.id, s.dmg) === k);
+}
+function stripMcCodes(s) {
+  return String(s || "").replace(/§./g, "").trim();
+}
+function escAttr(s) {
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 }
 
 function updateAuthBadge() {
   const b = document.getElementById("authBadge");
-  const btn = document.getElementById("saveGhBtn");
   if (cfg.token) {
     b.textContent = "Админ подключён";
     b.className = "badge ok";
-    btn.disabled = false;
   } else {
     b.textContent = "Только просмотр (нужен токен)";
     b.className = "badge";
-    btn.disabled = false;
   }
 }
 
@@ -265,33 +499,87 @@ function saveSettings() {
 
 function switchTab(name) {
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
-  ["shop", "catalog", "meta"].forEach(k => document.getElementById("tab-" + k).classList.toggle("hidden", k !== name));
+  ["shop", "crafter", "catalog", "meta"].forEach(k => document.getElementById("tab-" + k).classList.toggle("hidden", k !== name));
+  if (name === "crafter") renderCrafter();
   if (name === "catalog") renderCatalog();
   if (name === "meta") renderMeta();
 }
 
-// --- Lua Table Parser & Serializer (совместим с OpenComputers serialization.unserialize) ---
+// --- Lua Table Parser & Serializer ---
+function parseLuaObjectFields(body) {
+  const obj = {};
+  let has = false;
+  const kvRe = /([A-Za-z_][A-Za-z0-9_]*)\s*=\s*("((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|(true|false)|(-?\d+(?:\.\d+)?))/g;
+  let kv;
+  while ((kv = kvRe.exec(body)) !== null) {
+    has = true;
+    const k = kv[1];
+    if (kv[3] !== undefined) obj[k] = kv[3].replace(/\\"/g, '"').replace(/\\\\/g, "\\");
+    else if (kv[4] !== undefined) obj[k] = kv[4].replace(/\\'/g, "'").replace(/\\\\/g, "\\");
+    else if (kv[5] !== undefined) obj[k] = (kv[5] === "true");
+    else obj[k] = Number(kv[6]);
+  }
+  return has ? obj : null;
+}
+
 function parseLuaTable(src) {
   src = src.replace(/^\uFEFF/, "").replace(/--[^\n]*/g, "");
   const out = [];
   const objRe = /\{([^{}]*)\}/g;
   let m;
   while ((m = objRe.exec(src)) !== null) {
-    const body = m[1];
-    const obj = {};
-    let has = false;
-    const kvRe = /([A-Za-z_][A-Za-z0-9_]*)\s*=\s*("((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|(-?\d+(?:\.\d+)?))/g;
-    let kv;
-    while ((kv = kvRe.exec(body)) !== null) {
-      has = true;
-      const k = kv[1];
-      if (kv[3] !== undefined) obj[k] = kv[3].replace(/\\"/g, '"').replace(/\\\\/g, "\\");
-      else if (kv[4] !== undefined) obj[k] = kv[4].replace(/\\'/g, "'").replace(/\\\\/g, "\\");
-      else obj[k] = Number(kv[5]);
-    }
-    if (has) out.push(obj);
+    const obj = parseLuaObjectFields(m[1]);
+    if (obj) out.push(obj);
   }
   return out;
+}
+
+function parseHyperionDat(src) {
+  src = src.replace(/^\uFEFF/, "").replace(/--[^\n]*/g, "");
+  const result = { running: true, cfg: Object.assign({}, DEFAULT_CR_CFG), items: [] };
+
+  const runMatch = src.match(/\brunning\s*=\s*(true|false)/);
+  if (runMatch) result.running = (runMatch[1] === "true");
+
+  const cfgMatch = src.match(/\bcfg\s*=\s*\{([^{}]*)\}/);
+  if (cfgMatch) {
+    const parsedCfg = parseLuaObjectFields(cfgMatch[1]);
+    if (parsedCfg) Object.assign(result.cfg, parsedCfg);
+  }
+
+  const itemsIdx = src.indexOf("items");
+  if (itemsIdx >= 0) {
+    const braceStart = src.indexOf("{", itemsIdx);
+    if (braceStart >= 0) {
+      let depth = 0, end = -1;
+      for (let i = braceStart; i < src.length; i++) {
+        if (src[i] === "{") depth++;
+        else if (src[i] === "}") { depth--; if (depth === 0) { end = i; break; } }
+      }
+      if (end > braceStart) {
+        const inner = src.slice(braceStart + 1, end);
+        const objRe = /\{([^{}]*)\}/g;
+        let m;
+        while ((m = objRe.exec(inner)) !== null) {
+          const obj = parseLuaObjectFields(m[1]);
+          if (obj && obj.name) {
+            result.items.push({
+              name: String(obj.name).trim(),
+              dmg: Math.floor(Number(obj.dmg) || 0),
+              label: stripMcCodes(obj.label || obj.name),
+              customLabel: !!obj.customLabel,
+              target: Math.max(1, Math.floor(Number(obj.target) || 64)),
+              batch: Math.max(1, Math.floor(Number(obj.batch) || 16)),
+              prio: Math.max(1, Math.min(3, Math.floor(Number(obj.prio) || 2))),
+              current: Math.max(0, Math.floor(Number(obj.current) || 0)),
+              paused: !!obj.paused
+            });
+          }
+        }
+      }
+    }
+  }
+  return result;
 }
 
 function luaEsc(s) {
@@ -330,6 +618,30 @@ function serializeCurs(arr) {
     }`
   ).join(",\n") + "\n}";
 }
+function serializeHyperionDat() {
+  const c = Object.assign({}, DEFAULT_CR_CFG, crafterData.cfg || {});
+  const cfgStr =
+`    cfg = {
+        scanInterval = ${Math.max(2, Math.floor(Number(c.scanInterval) || 9))},
+        craftInterval = ${Math.max(1, Math.floor(Number(c.craftInterval) || 4))},
+        maxConcurrent = ${Math.max(1, Math.floor(Number(c.maxConcurrent) || 5))},
+        reserveCpus = ${Math.max(0, Math.floor(Number(c.reserveCpus) || 2))},
+        minPowerPct = ${Math.max(0, Math.min(100, Math.floor(Number(c.minPowerPct) || 10)))},
+        craftTimeout = ${Math.max(30, Math.floor(Number(c.craftTimeout) || 360))},
+        smartBatch = ${c.smartBatch ? "true" : "false"},
+        maxBatchMult = ${Math.max(1, Math.floor(Number(c.maxBatchMult) || 8))},
+        failCooldown = ${Math.max(5, Math.floor(Number(c.failCooldown) || 30))},
+        doneCooldown = ${Math.max(1, Math.floor(Number(c.doneCooldown) || 8))},
+        autoSync = ${c.autoSync ? "true" : "false"},
+        syncInterval = ${Math.max(30, Math.floor(Number(c.syncInterval) || 60))}
+    }`;
+
+  const itemsStr = crafterData.items.map(it =>
+`        {label=${luaEsc(stripMcCodes(it.label))},dmg=${Math.floor(Number(it.dmg)||0)},target=${Math.max(1,Math.floor(Number(it.target)||64))},name=${luaEsc(it.name)},customLabel=${it.customLabel?"true":"false"},batch=${Math.max(1,Math.floor(Number(it.batch)||16))},prio=${Math.max(1,Math.min(3,Math.floor(Number(it.prio)||2)))},current=${Math.max(0,Math.floor(Number(it.current)||0))},paused=${it.paused?"true":"false"}}`
+  ).join(",\n");
+
+  return `{\n${cfgStr},\n    running = ${crafterData.running ? "true" : "false"},\n    items = {\n${itemsStr}\n    }\n}`;
+}
 
 // --- Icon helper ---
 function findIcon(id) {
@@ -362,6 +674,7 @@ function fillCategorySelects() {
 function renderShop() {
   fillCategorySelects();
   document.getElementById("shopCount").textContent = shopItems.length;
+  document.getElementById("crafterCount").textContent = crafterData.items.length;
   const q = document.getElementById("shopSearch").value.trim().toLowerCase();
   const cat = document.getElementById("shopCatFilter").value;
   const body = document.getElementById("shopBody");
@@ -370,13 +683,18 @@ function renderShop() {
   shopItems.forEach((it, idx) => {
     if (cat && it.category !== cat) return;
     if (q && !(String(it.displayName||"").toLowerCase().includes(q) || String(it.id||"").toLowerCase().includes(q))) return;
+    const cr = findCrafterByShop(it);
+    const crBtn = cr
+      ? `<button class="sm in-craft" title="Изменить лимит в крафтере" onclick="openCrafterForShop(${idx})">Держать: ${cr.item.target}</button>`
+      : `<button class="sm cyan" title="Добавить этот товар в автокрафт" onclick="openCrafterForShop(${idx})">+ В крафт</button>`;
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td>${iconHTML(it.id)}</td>
-      <td><input class="name-in" value="${String(it.displayName||"").replace(/"/g,"&quot;")}" onchange="shopItems[${idx}].displayName=this.value.trim();persistLocal()"></td>
-      <td class="id-tag">${it.id}${it.dmg?":"+it.dmg:""}</td>
+      <td><input class="name-in" value="${escAttr(it.displayName)}" onchange="shopItems[${idx}].displayName=this.value.trim();persistLocal()"></td>
+      <td class="id-tag">${escAttr(it.id)}${it.dmg?":"+it.dmg:""}</td>
       <td><select onchange="shopItems[${idx}].category=this.value;persistLocal()">${categories.map(c=>`<option value="${c.id}" ${c.id===it.category?"selected":""}>${c.name}</option>`).join("")}</select></td>
       <td style="text-align:right"><input class="price-in" value="${it.price}" onchange="shopItems[${idx}].price=num(this.value);this.value=shopItems[${idx}].price;persistLocal()"></td>
+      <td>${crBtn}</td>
       <td class="row-actions">
         <button class="sm" title="Вверх" onclick="moveItem(${idx},-1)">^</button>
         <button class="sm" title="Вниз" onclick="moveItem(${idx},1)">v</button>
@@ -417,6 +735,191 @@ function confirmAddShopItem() {
   persistLocal(); closeModal("itemModal"); renderShop(); toast("Добавлено: " + name);
 }
 
+// --- Crafter AE2 Tab ---
+function syncCrCfgInputs() {
+  const c = crafterData.cfg;
+  document.getElementById("ccMaxMult").value = c.maxBatchMult ?? 8;
+  document.getElementById("ccScan").value = c.scanInterval ?? 9;
+  document.getElementById("ccCraft").value = c.craftInterval ?? 4;
+  document.getElementById("ccMaxConc").value = c.maxConcurrent ?? 5;
+  document.getElementById("ccResCpu").value = c.reserveCpus ?? 2;
+  document.getElementById("ccMinPwr").value = c.minPowerPct ?? 10;
+  document.getElementById("ccTimeout").value = c.craftTimeout ?? 360;
+  document.getElementById("ccFailCd").value = c.failCooldown ?? 30;
+  document.getElementById("ccDoneCd").value = c.doneCooldown ?? 8;
+  document.getElementById("ccSyncInt").value = c.syncInterval ?? 60;
+  document.getElementById("ccSmart").checked = !!c.smartBatch;
+  document.getElementById("ccAutoSync").checked = !!c.autoSync;
+}
+function updateCrCfg(k, val) {
+  crafterData.cfg[k] = Math.max(0, Math.floor(Number(val) || 0));
+  persistLocal();
+  renderCrafter();
+}
+function updateCrCfgBool(k, checked) {
+  crafterData.cfg[k] = !!checked;
+  persistLocal();
+  renderCrafter();
+}
+function toggleCrafterRun() {
+  crafterData.running = !crafterData.running;
+  persistLocal();
+  renderCrafter();
+}
+
+function calcMaxOrder(batch, target) {
+  const b = Math.max(1, Math.floor(Number(batch) || 1));
+  const t = Math.max(1, Math.floor(Number(target) || 1));
+  if (!crafterData.cfg.smartBatch) return Math.min(b, t);
+  const mult = Math.max(1, Math.floor(Number(crafterData.cfg.maxBatchMult) || 8));
+  return Math.min(t, b * mult);
+}
+
+function renderCrafter() {
+  syncCrCfgInputs();
+  document.getElementById("crafterCount").textContent = crafterData.items.length;
+
+  const rb = document.getElementById("crRunBtn");
+  if (crafterData.running) {
+    rb.textContent = "● Автокрафт: ВКЛ";
+    rb.className = "primary";
+  } else {
+    rb.textContent = "● Автокрафт: ПАУЗА";
+    rb.className = "paused-btn";
+  }
+
+  const activeCnt = crafterData.items.filter(x => !x.paused).length;
+  const pausedCnt = crafterData.items.length - activeCnt;
+  const fromShopCnt = crafterData.items.filter(x => isInShop(x.name, x.dmg)).length;
+  document.getElementById("crStats").innerHTML = `
+    <span class="badge ok">Активных: ${activeCnt}</span>
+    <span class="badge warn">На паузе: ${pausedCnt}</span>
+    <span class="badge cyan">Связано с магазином: ${fromShopCnt}</span>
+    <span>${crafterData.cfg.smartBatch ? `Умная пачка: до ×${crafterData.cfg.maxBatchMult} за 1 заказ` : "Фикс. пачка (выключено умное масштабирование)"}</span>
+  `;
+
+  const q = document.getElementById("crSearch").value.trim().toLowerCase();
+  const filt = document.getElementById("crFilter").value;
+  const body = document.getElementById("crafterBody");
+  body.innerHTML = "";
+
+  crafterData.items.forEach((it, idx) => {
+    if (filt === "active" && it.paused) return;
+    if (filt === "paused" && !it.paused) return;
+    if (filt === "shop" && !isInShop(it.name, it.dmg)) return;
+    if (filt === "high" && it.prio !== 1) return;
+    if (q && !(String(it.label||"").toLowerCase().includes(q) || String(it.name||"").toLowerCase().includes(q))) return;
+
+    const shopBadge = isInShop(it.name, it.dmg) ? ` <span class="badge cyan">магазин</span>` : "";
+    const maxOrd = calcMaxOrder(it.batch, it.target);
+    const tr = document.createElement("tr");
+    if (it.paused) tr.className = "is-paused";
+    tr.innerHTML = `
+      <td>${iconHTML(it.name)}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:6px">
+          <input class="name-in" value="${escAttr(stripMcCodes(it.label))}" onchange="crafterData.items[${idx}].label=stripMcCodes(this.value);crafterData.items[${idx}].customLabel=true;persistLocal()">
+          ${shopBadge}
+        </div>
+      </td>
+      <td class="id-tag">${escAttr(it.name)}${it.dmg?":"+it.dmg:""}</td>
+      <td style="text-align:right"><input class="num-in" type="number" min="1" value="${it.target}" onchange="crafterData.items[${idx}].target=Math.max(1,Math.floor(Number(this.value)||1));persistLocal();renderCrafter()"></td>
+      <td style="text-align:right"><input class="num-in" type="number" min="1" value="${it.batch}" onchange="crafterData.items[${idx}].batch=Math.max(1,Math.floor(Number(this.value)||1));persistLocal();renderCrafter()"></td>
+      <td class="smart-pill">до <b>${maxOrd}</b></td>
+      <td>
+        <select onchange="crafterData.items[${idx}].prio=Number(this.value);persistLocal()">
+          <option value="1" ${it.prio===1?"selected":""}>Высокий</option>
+          <option value="2" ${it.prio===2?"selected":""}>Норма</option>
+          <option value="3" ${it.prio===3?"selected":""}>Низкий</option>
+        </select>
+      </td>
+      <td class="row-actions">
+        <button class="sm ${it.paused?"paused-btn":""}" title="Пауза / Возобновить" onclick="crafterData.items[${idx}].paused=!crafterData.items[${idx}].paused;persistLocal();renderCrafter()">${it.paused?"Старт":"Пауза"}</button>
+        <button class="sm danger" title="Удалить" onclick="delCrafterItem(${idx})">X</button>
+      </td>`;
+    body.appendChild(tr);
+  });
+}
+
+function delCrafterItem(idx) {
+  if (!confirm(`Убрать «${crafterData.items[idx].label}» из автокрафта?`)) return;
+  crafterData.items.splice(idx, 1);
+  persistLocal(); renderCrafter(); renderShop();
+  toast("Убрано из автокрафта");
+}
+
+function openCrafterForShop(shopIdx) {
+  const it = shopItems[shopIdx];
+  const existing = findCrafterByShop(it);
+  if (existing) {
+    editingCrafterIdx = existing.idx;
+    openAddCrafterItem(existing.item, true);
+  } else {
+    editingCrafterIdx = -1;
+    openAddCrafterItem({
+      name: it.id,
+      dmg: it.dmg || 0,
+      label: it.displayName,
+      target: 64,
+      batch: 16,
+      prio: 2
+    }, false);
+  }
+}
+
+function openAddCrafterItem(prefill, isEdit) {
+  if (!isEdit) editingCrafterIdx = -1;
+  document.getElementById("crModalTitle").textContent = isEdit ? "Настроить автокрафт" : "Добавить в автокрафт (AE2)";
+  document.getElementById("cLabel").value = prefill ? stripMcCodes(prefill.label || prefill.displayName || "") : "";
+  document.getElementById("cName").value = prefill ? (prefill.name || prefill.id || "") : "";
+  document.getElementById("cDmg").value = prefill ? (prefill.dmg || 0) : 0;
+  document.getElementById("cTarget").value = prefill?.target || 64;
+  document.getElementById("cBatch").value = prefill?.batch || 16;
+  document.getElementById("cPrio").value = prefill?.prio || 2;
+  const updateHint = () => {
+    const t = Math.max(1, Math.floor(Number(document.getElementById("cTarget").value) || 1));
+    const b = Math.max(1, Math.floor(Number(document.getElementById("cBatch").value) || 1));
+    document.getElementById("cSmartHint").textContent =
+      `С умной пачкой (×${crafterData.cfg.maxBatchMult}) за один заказ пойдёт до ${calcMaxOrder(b, t)} шт. вместо спама мелкими пачками.`;
+  };
+  document.getElementById("cTarget").oninput = updateHint;
+  document.getElementById("cBatch").oninput = updateHint;
+  updateHint();
+  document.getElementById("crafterModal").classList.add("open");
+  setTimeout(() => document.getElementById("cTarget").focus(), 40);
+}
+
+function confirmAddCrafterItem() {
+  const name = document.getElementById("cName").value.trim();
+  const label = stripMcCodes(document.getElementById("cLabel").value) || name;
+  const dmg = Math.floor(Number(document.getElementById("cDmg").value) || 0);
+  const target = Math.max(1, Math.floor(Number(document.getElementById("cTarget").value) || 64));
+  const batch = Math.max(1, Math.floor(Number(document.getElementById("cBatch").value) || 16));
+  const prio = Math.max(1, Math.min(3, Number(document.getElementById("cPrio").value) || 2));
+  if (!name) return toast("Укажи ID предмета", true);
+
+  if (editingCrafterIdx >= 0 && crafterData.items[editingCrafterIdx]) {
+    const ex = crafterData.items[editingCrafterIdx];
+    ex.name = name; ex.dmg = dmg; ex.label = label; ex.customLabel = true;
+    ex.target = target; ex.batch = batch; ex.prio = prio;
+    toast("Обновлено в крафтере: " + label);
+  } else {
+    const dupIdx = crafterData.items.findIndex(x => itemKey(x.name, x.dmg) === itemKey(name, dmg));
+    if (dupIdx >= 0) {
+      Object.assign(crafterData.items[dupIdx], { label, customLabel: true, target, batch, prio });
+      toast("Обновлена существующая позиция: " + label);
+    } else {
+      crafterData.items.push({ name, dmg, label, customLabel: true, target, batch, prio, current: 0, paused: false });
+      toast("Добавлено в крафтер: " + label);
+    }
+  }
+  editingCrafterIdx = -1;
+  persistLocal();
+  closeModal("crafterModal");
+  renderShop();
+  renderCrafter();
+}
+
 // --- Catalog Tab ---
 function buildCatalogIndex() {
   iconLookup = {};
@@ -433,6 +936,7 @@ function buildCatalogIndex() {
   mf.innerHTML = `<option value="">Все моды</option>` + Object.entries(mods).sort((a,b)=>a[1].localeCompare(b[1])).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
   document.getElementById("catalogCount").textContent = catalogItems.length;
   renderShop();
+  renderCrafter();
 }
 
 function renderCatalog() {
@@ -440,7 +944,7 @@ function renderCatalog() {
   const grid = document.getElementById("catalogGrid");
   const pager = document.getElementById("catalogPager");
   if (!catalogItems.length) {
-    hint.textContent = "База ещё не загружена. Запусти run_dump.bat (создаст catalog.json и папку icons/), потом загрузи catalog.json кнопкой выше или залей на GitHub Pages.";
+    hint.textContent = "База ещё не загружена. Запусти run_dump.bat или загрузи catalog.json кнопкой выше.";
     grid.innerHTML = ""; pager.innerHTML = ""; return;
   }
   const q = document.getElementById("catSearch").value.trim().toLowerCase();
@@ -456,14 +960,18 @@ function renderCatalog() {
   const slice = filtered.slice((catalogPage - 1) * PAGE_SIZE, catalogPage * PAGE_SIZE);
 
   grid.innerHTML = slice.map(it => {
-    const safe = JSON.stringify({ id: it.id, dmg: it.dmg, displayName: it.displayName, price: 1 }).replace(/"/g, "&quot;");
+    const safeShop = escAttr(JSON.stringify({ id: it.id, dmg: it.dmg, displayName: it.displayName, price: 1 }));
+    const safeCr = escAttr(JSON.stringify({ name: it.id, dmg: it.dmg, label: it.displayName, target: 64, batch: 16, prio: 2 }));
     return `<div class="item-card">
       ${iconHTML(it.id, it.icon)}
       <div class="meta">
-        <div class="title" title="${it.displayName}">${it.displayName}</div>
-        <div class="sub" title="${it.id}">${it.id}${it.dmg?":"+it.dmg:""}</div>
+        <div class="title" title="${escAttr(it.displayName)}">${escAttr(it.displayName)}</div>
+        <div class="sub" title="${escAttr(it.id)}">${escAttr(it.id)}${it.dmg?":"+it.dmg:""}</div>
       </div>
-      <button class="primary sm" onclick="openAddShopItem(${safe})">+ В магаз</button>
+      <div class="card-btns">
+        <button class="primary sm" onclick="openAddShopItem(${safeShop})">+ В магаз</button>
+        <button class="cyan sm" onclick="openAddCrafterItem(${safeCr},false)">+ В крафт</button>
+      </div>
     </div>`;
   }).join("");
 
@@ -492,8 +1000,8 @@ function importCatalog(e) {
 function renderMeta() {
   document.getElementById("catsBody").innerHTML = categories.map((c, i) => `
     <tr>
-      <td><input value="${String(c.name).replace(/"/g,"&quot;")}" onchange="categories[${i}].name=this.value.trim();persistLocal();renderShop()" style="width:100%"></td>
-      <td class="id-tag">${c.id}</td>
+      <td><input value="${escAttr(c.name)}" onchange="categories[${i}].name=this.value.trim();persistLocal();renderShop()" style="width:100%"></td>
+      <td class="id-tag">${escAttr(c.id)}</td>
       <td class="row-actions">
         <button class="sm" onclick="if(${i}>0){[categories[${i}],categories[${i-1}]]=[categories[${i-1}],categories[${i}]];persistLocal();renderMeta()}">^</button>
         <button class="sm" onclick="if(${i}<categories.length-1){[categories[${i}],categories[${i+1}]]=[categories[${i+1}],categories[${i}]];persistLocal();renderMeta()}">v</button>
@@ -503,8 +1011,8 @@ function renderMeta() {
 
   document.getElementById("curBody").innerHTML = currencies.map((c, i) => `
     <tr>
-      <td><input value="${String(c.displayName).replace(/"/g,"&quot;")}" onchange="currencies[${i}].displayName=this.value.trim();persistLocal()" style="width:100%"></td>
-      <td class="id-tag">${c.id}${c.dmg?":"+c.dmg:""}</td>
+      <td><input value="${escAttr(c.displayName)}" onchange="currencies[${i}].displayName=this.value.trim();persistLocal()" style="width:100%"></td>
+      <td class="id-tag">${escAttr(c.id)}${c.dmg?":"+c.dmg:""}</td>
       <td><input class="price-in" value="${c.price}" onchange="currencies[${i}].price=num(this.value);persistLocal()"></td>
       <td><button class="sm danger" onclick="currencies.splice(${i},1);persistLocal();renderMeta()">X</button></td>
     </tr>`).join("");
@@ -529,14 +1037,22 @@ function importFile(e, kind) {
   const f = e.target.files[0]; if (!f) return;
   const r = new FileReader();
   r.onload = () => {
-    const parsed = parseLuaTable(r.result);
-    if (kind === "items") { shopItems = parsed; renderShop(); }
-    else if (kind === "categories") { categories = parsed; renderMeta(); renderShop(); }
-    else if (kind === "currencies") { currencies = parsed; renderMeta(); }
-    persistLocal();
-    toast(`Импортировано (${kind}): ${parsed.length}`);
+    if (kind === "crafter") {
+      const parsed = parseHyperionDat(r.result);
+      crafterData = parsed;
+      persistLocal(); renderCrafter(); renderShop();
+      toast(`Импортировано в крафтер: ${parsed.items.length}`);
+    } else {
+      const parsed = parseLuaTable(r.result);
+      if (kind === "items") { shopItems = parsed; renderShop(); }
+      else if (kind === "categories") { categories = parsed; renderMeta(); renderShop(); }
+      else if (kind === "currencies") { currencies = parsed; renderMeta(); }
+      persistLocal();
+      toast(`Импортировано (${kind}): ${parsed.length}`);
+    }
   };
   r.readAsText(f, "utf-8");
+  e.target.value = "";
 }
 
 function downloadText(name, content) {
@@ -549,7 +1065,8 @@ function exportMenu() {
   downloadText("shopItems.txt", serializeItems(shopItems));
   downloadText("categories.txt", serializeCats(categories));
   if (currencies.length) downloadText("currencies.txt", serializeCurs(currencies));
-  toast("Файлы .txt скачаны");
+  downloadText("hyperion_ac.dat", serializeHyperionDat());
+  toast("Все файлы (.txt + hyperion_ac.dat) скачаны");
 }
 
 // --- GitHub API Sync ---
@@ -581,16 +1098,21 @@ async function ghGetFile(filename) {
 async function loadFromGitHub() {
   try {
     toast("Загружаю с GitHub...");
-    const [it, ct, cr] = await Promise.all([
+    const [it, ct, cr, hy] = await Promise.all([
       ghGetFile("shopItems.txt"),
       ghGetFile("categories.txt"),
-      ghGetFile("currencies.txt")
+      ghGetFile("currencies.txt"),
+      ghGetFile("hyperion_ac.dat")
     ]);
     if (it?.content) shopItems = parseLuaTable(b64DecodeUtf8(it.content));
     if (ct?.content) categories = parseLuaTable(b64DecodeUtf8(ct.content));
     if (cr?.content) currencies = parseLuaTable(b64DecodeUtf8(cr.content));
-    persistLocal(); renderShop(); renderMeta();
-    toast(`Загружено: товаров ${shopItems.length}, категорий ${categories.length}`);
+    if (hy?.content) {
+      const parsedHy = parseHyperionDat(b64DecodeUtf8(hy.content));
+      if (parsedHy.items.length) crafterData = parsedHy;
+    }
+    persistLocal(); renderShop(); renderCrafter(); renderMeta();
+    toast(`Загружено: магаз ${shopItems.length}, крафтер ${crafterData.items.length}`);
   } catch (e) { toast("Ошибка GitHub: " + e.message, true); }
 }
 
@@ -607,11 +1129,12 @@ async function saveToGitHub() {
   if (!cfg.token) { openSettings(); return toast("Вставь свой GitHub Token для сохранения", true); }
   try {
     toast("Сохраняю на GitHub...");
-    const msg = "Update LOLY SHOP via Web Admin";
+    const msg = "Update LOLY SHOP & HYPERION via Web Admin";
     await ghPutFile("shopItems.txt", serializeItems(shopItems), msg);
     await ghPutFile("categories.txt", serializeCats(categories), msg);
     if (currencies.length) await ghPutFile("currencies.txt", serializeCurs(currencies), msg);
-    toast("Сохранено на GitHub! В игре нажми «Обновить с GitHub»");
+    await ghPutFile("hyperion_ac.dat", serializeHyperionDat(), msg);
+    toast("Сохранено на GitHub! Магазин и крафтер обновятся сами");
   } catch (e) { toast("Ошибка сохранения: " + e.message, true); }
 }
 
@@ -619,6 +1142,7 @@ async function saveToGitHub() {
 (async () => {
   updateAuthBadge();
   renderShop();
+  renderCrafter();
   try {
     const res = await fetch("./catalog.json");
     if (res.ok) {
