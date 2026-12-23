@@ -1221,8 +1221,8 @@ function b64EncodeUtf8(str) {
 }
 
 async function ghGetFile(filename) {
-  const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}/${filename}?ref=${cfg.branch}`;
-  const res = await fetch(url, { headers: ghHeaders() });
+  const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}/${filename}?ref=${cfg.branch}&_t=${Date.now()}`;
+  const res = await fetch(url, { headers: ghHeaders(), cache: "no-store" });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`${filename}: HTTP ${res.status}`);
   return await res.json();
@@ -1249,17 +1249,30 @@ async function loadFromGitHub() {
   } catch (e) { toast("Ошибка GitHub: " + e.message, true); }
 }
 
-async function ghPutFile(filename, content, message) {
+async function ghPutFile(filename, content, message, attempt = 0) {
   const existing = await ghGetFile(filename);
   const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}/${filename}`;
   const body = { message, content: b64EncodeUtf8(content), branch: cfg.branch };
   if (existing?.sha) body.sha = existing.sha;
-  const res = await fetch(url, { method: "PUT", headers: { ...ghHeaders(), "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const res = await fetch(url, {
+    method: "PUT",
+    cache: "no-store",
+    headers: { ...ghHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  if (res.status === 409 && attempt < 2) {
+    return ghPutFile(filename, content, message, attempt + 1);
+  }
   if (!res.ok) throw new Error(`${filename}: HTTP ${res.status}`);
 }
 
+let isSaving = false;
 async function saveToGitHub() {
+  if (isSaving) return;
   if (!cfg.token) { openSettings(); return toast("Вставь свой GitHub Token для сохранения", true); }
+  isSaving = true;
+  const btn = document.getElementById("saveGhBtn");
+  if (btn) btn.disabled = true;
   try {
     toast("Сохраняю на GitHub...");
     const msg = "Update LOLY SHOP & HYPERION via Web Admin";
@@ -1269,7 +1282,12 @@ async function saveToGitHub() {
     await ghPutFile("hyperion_ac.dat", serializeHyperionDat(), msg);
     setDirty(false);
     toast("Сохранено на GitHub! Магазин и крафтер обновятся сами");
-  } catch (e) { toast("Ошибка сохранения: " + e.message, true); }
+  } catch (e) {
+    toast("Ошибка сохранения: " + e.message, true);
+  } finally {
+    isSaving = false;
+    if (btn) btn.disabled = false;
+  }
 }
 
 // Keyboard shortcuts: Esc closes modal, / focuses search, Ctrl+S saves to GitHub
