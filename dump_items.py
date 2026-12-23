@@ -1,19 +1,21 @@
 # -*- coding: utf-8 -*-
 """
-Дампер всех предметов, русских названий и иконок из клиента HiTechClassic 1.7.10
-для веб-админки LOLY SHOP.
+Дампер предметов, русских названий и иконок из клиента HiTechClassic 1.7.10
+для веб-админки LOLY SHOP & AE2 HYPERION.
+
+Поддерживает:
+  1. NEI CSV дампы (dumps/item.csv / dumps/itempanel_csv.csv) — 100% точные ID из игры!
+  2. Реальные ID из home/shopItems.txt, home/hyperion_ac.dat, home/currencies.txt
+  3. minetweaker.log и scripts/*.zs (если не пустые)
+  4. Все моды (включая CustomNPCs, DwCity, MSCore) и вложенные папки текстур (items/ и blocks/)
 
 Запуск:
     python dump_items.py
-    или просто двойной клик по run_dump.bat
-
-Результат:
-    catalog.json  — база предметов для web/index.html
-    icons/        — извлечённые пиксельные PNG-иконки по модам
+    или двойной клик по run_dump.bat
 """
 
+import csv
 import json
-import os
 import re
 import shutil
 import sys
@@ -22,6 +24,7 @@ from pathlib import Path
 
 CLIENT_DIR = Path(r"D:\mcskill\clients\HiTech_Classic_1.7.10")
 OUT_DIR = Path(__file__).resolve().parent
+HOME_DIR = OUT_DIR.parent / "home"
 ICONS_DIR = OUT_DIR / "icons"
 CATALOG_PATH = OUT_DIR / "catalog.json"
 
@@ -41,9 +44,6 @@ SKIP_JARS = {
     "ClassicShell",
     "GeckoLib",
     "BetterQuesting",
-    "CustomNPCs",
-    "DwCity",
-    "MSCore",
 }
 
 MOD_NICE_NAMES = {
@@ -73,6 +73,8 @@ MOD_NICE_NAMES = {
     "strangermind": "StrangerMind",
     "mcs_addons": "McSkill Addons",
     "dwcity": "DwCity",
+    "customnpcs": "CustomNPCs",
+    "mscore": "MSCore",
 }
 
 
@@ -82,6 +84,15 @@ def should_skip_jar(name: str) -> bool:
         if token.lower() in low:
             return True
     return False
+
+
+def norm_key(s: str) -> str:
+    """Нормализация имени для нечёткого подбора иконок."""
+    s = s.lower()
+    s = re.sub(r"^(item|tile)\.", "", s)
+    s = re.sub(r"^(item|block|part|ingot|dust|plate|wire|cell|upgrade)", "", s)
+    s = re.sub(r"[^a-z0-9]", "", s)
+    return s
 
 
 def parse_lang_bytes(data: bytes) -> dict:
@@ -95,7 +106,6 @@ def parse_lang_bytes(data: bytes) -> dict:
         k = k.strip()
         v = v.strip()
         if k.endswith(".name") and v:
-            # Убираем цветовые коды Minecraft (§a, §f и т.д.)
             v = re.sub(r"§.", "", v).strip()
             if v:
                 result[k] = v
@@ -112,12 +122,11 @@ def nice_fallback_name(raw_name: str) -> str:
     return " ".join(w.capitalize() for w in s.split())
 
 
-def scan_archive(jar_path: Path, lang_ru: dict, lang_en: dict, icons_map: dict, items_by_key: dict, extract_icons: bool):
+def scan_archive(jar_path: Path, lang_ru: dict, lang_en: dict, icons_map: dict, icons_fuzzy: dict, items_by_key: dict, extract_icons: bool):
     try:
         with zipfile.ZipFile(jar_path, "r") as zf:
             names = zf.namelist()
 
-            # 1. Локализация (ru_RU + en_US)
             for n in names:
                 nl = n.lower()
                 if nl.startswith("assets/") and nl.endswith("/lang/ru_ru.lang"):
@@ -125,7 +134,6 @@ def scan_archive(jar_path: Path, lang_ru: dict, lang_en: dict, icons_map: dict, 
                 elif nl.startswith("assets/") and nl.endswith("/lang/en_us.lang"):
                     lang_en.update(parse_lang_bytes(zf.read(n)))
 
-            # 2. Текстуры предметов и блоков
             for n in names:
                 m = re.match(r"^assets/([^/]+)/textures/(items|blocks)/(.+\.png)$", n, flags=re.IGNORECASE)
                 if not m:
@@ -133,10 +141,9 @@ def scan_archive(jar_path: Path, lang_ru: dict, lang_en: dict, icons_map: dict, 
                 modid = m.group(1).lower()
                 kind = m.group(2).lower()
                 rel_png = m.group(3)
-                # Пропускаем служебные/анимированные дубли
-                if "/" in rel_png and kind == "blocks":
-                    continue
-                stem = clean_id_part(rel_png.replace("/", "_"))
+                # Пропускаем только служебные стадии разрушения/оверлеи
+                base_name = rel_png.rsplit("/", 1)[-1]
+                stem = clean_id_part(base_name)
                 if not stem or stem.endswith("_overlay") or stem.startswith("destroy_stage"):
                     continue
 
@@ -148,14 +155,21 @@ def scan_archive(jar_path: Path, lang_ru: dict, lang_en: dict, icons_map: dict, 
                         with zf.open(n) as src, open(out_file, "wb") as dst:
                             shutil.copyfileobj(src, dst)
 
-                # Сохраняем иконку по ключу (item важнее block при совпадении имени)
-                key = f"{modid}:{stem.lower()}"
-                if key not in icons_map or kind == "items":
-                    icons_map[key] = rel_out
+                full_stem = clean_id_part(rel_png.replace("/", "_")).lower()
+                for cand in (stem.lower(), full_stem):
+                    key = f"{modid}:{cand}"
+                    if key not in icons_map or kind == "items":
+                        icons_map[key] = rel_out
 
-                items_by_key.setdefault(key, {
+                fkey = f"{modid}:{norm_key(stem)}"
+                if norm_key(stem) and (fkey not in icons_fuzzy or kind == "items"):
+                    icons_fuzzy[fkey] = rel_out
+
+                # Сохраняем оригинальный регистр имени файла как запасной вариант
+                key_main = f"{modid}:{full_stem}"
+                items_by_key.setdefault(key_main, {
                     "mod": modid,
-                    "rawName": stem,
+                    "rawName": clean_id_part(rel_png.replace("/", "_")),
                     "kind": "item" if kind == "items" else "block",
                     "icon": rel_out,
                 })
@@ -163,20 +177,115 @@ def scan_archive(jar_path: Path, lang_ru: dict, lang_en: dict, icons_map: dict, 
         print(f"  [!] Пропущен {jar_path.name}: {e}")
 
 
-def parse_minetweaker_log(log_path: Path) -> list:
-    """Извлекает реальные ID предметов формата <mod:item:dmg> из minetweaker.log."""
-    found = {}
-    if not log_path.exists():
+def find_icon_for_id(mod: str, item: str, icons_map: dict, icons_fuzzy: dict) -> str:
+    m_low = mod.lower()
+    i_low = item.lower()
+    clean = re.sub(r"^(item|tile)\.", "", i_low)
+
+    for cand in (i_low, clean, clean.replace(".", "_"), clean.split(".")[-1]):
+        hit = icons_map.get(f"{m_low}:{cand}")
+        if hit:
+            return hit
+
+    # Нечёткий подбор (напр. itemPartCircuit -> circuit.png)
+    nk = norm_key(clean)
+    if nk:
+        hit = icons_fuzzy.get(f"{m_low}:{nk}")
+        if hit:
+            return hit
+        # Поиск по вхождению
+        prefix = f"{m_low}:"
+        for k, v in icons_map.items():
+            if k.startswith(prefix):
+                name_part = k[len(prefix):]
+                if len(name_part) >= 4 and name_part in nk:
+                    return v
+    return ""
+
+
+def parse_nei_dumps(client_dir: Path) -> list:
+    """Читает NEI CSV-дампы из dumps/item*.csv — 100% точные игровые ID."""
+    dumps_dir = client_dir / "dumps"
+    if not dumps_dir.exists():
         return []
-    pattern = re.compile(r"<([A-Za-z0-9_.\-]+):([A-Za-z0-9_.\-]+)(?::(\d+))?>")
-    text = log_path.read_text(encoding="utf-8", errors="ignore")
-    for m in pattern.finditer(text):
-        mod, item, dmg_s = m.group(1), m.group(2), m.group(3)
-        if mod.lower() in {"ore", "liquid", "gas"}:
+    found = {}
+    for p in sorted(dumps_dir.glob("*.csv")):
+        if "item" not in p.name.lower() and "block" not in p.name.lower():
             continue
-        dmg = int(dmg_s) if dmg_s and dmg_s.isdigit() else 0
-        key = (mod, item, dmg)
-        found[key] = {"mod": mod, "item": item, "dmg": dmg}
+        try:
+            with open(p, "r", encoding="utf-8", errors="ignore", newline="") as f:
+                reader = csv.DictReader(f)
+                if not reader.fieldnames:
+                    continue
+                for row in reader:
+                    raw_id = (row.get("Name") or row.get("name") or "").strip()
+                    if ":" not in raw_id:
+                        continue
+                    mod, item = raw_id.split(":", 1)
+                    if not mod or not item:
+                        continue
+                    dmg_s = (row.get("Meta") or row.get("Damage") or row.get("meta") or "0").strip()
+                    dmg = int(dmg_s) if dmg_s.isdigit() else 0
+                    label = (row.get("Display Name") or row.get("displayName") or "").strip()
+                    label = re.sub(r"§.", "", label).strip()
+                    key = (mod, item, dmg)
+                    found[key] = {"mod": mod, "item": item, "dmg": dmg, "label": label}
+        except Exception as e:
+            print(f"  [!] Ошибка чтения {p.name}: {e}")
+    return list(found.values())
+
+
+def parse_minetweaker_files(client_dir: Path) -> list:
+    """Извлекает реальные ID <mod:item:dmg> из minetweaker.log и scripts/*.zs."""
+    found = {}
+    pattern = re.compile(r"<([A-Za-z0-9_.\-]+):([A-Za-z0-9_.\-]+)(?::(\d+))?>")
+    paths = [client_dir / "minetweaker.log"]
+    scripts_dir = client_dir / "scripts"
+    if scripts_dir.exists():
+        paths.extend(scripts_dir.glob("*.zs"))
+
+    for log_path in paths:
+        if not log_path.exists() or log_path.stat().st_size == 0:
+            continue
+        text = log_path.read_text(encoding="utf-8", errors="ignore")
+        for m in pattern.finditer(text):
+            mod, item, dmg_s = m.group(1), m.group(2), m.group(3)
+            if mod.lower() in {"ore", "liquid", "gas"}:
+                continue
+            dmg = int(dmg_s) if dmg_s and dmg_s.isdigit() else 0
+            found[(mod, item, dmg)] = {"mod": mod, "item": item, "dmg": dmg, "label": ""}
+    return list(found.values())
+
+
+def parse_local_lua_items(home_dir: Path) -> list:
+    """Подтягивает проверенные игровые ID из shopItems.txt, currencies.txt и hyperion_ac.dat."""
+    found = {}
+    if not home_dir.exists():
+        return []
+    kv_re = re.compile(r'([A-Za-z_][A-Za-z0-9_]*)\s*=\s*("((?:\\.|[^"\\])*)"|(-?\d+(?:\.\d+)?))')
+    obj_re = re.compile(r"\{([^{}]*)\}")
+
+    for fname in ("shopItems.txt", "currencies.txt", "hyperion_ac.dat"):
+        p = home_dir / fname
+        if not p.exists():
+            continue
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        for om in obj_re.finditer(text):
+            fields = {}
+            for km in kv_re.finditer(om.group(1)):
+                k = km.group(1)
+                if km.group(3) is not None:
+                    fields[k] = km.group(3)
+                elif km.group(4) is not None:
+                    fields[k] = km.group(4)
+            full_id = fields.get("id") or fields.get("name") or ""
+            if ":" not in full_id:
+                continue
+            mod, item = full_id.split(":", 1)
+            dmg_s = str(fields.get("dmg", "0"))
+            dmg = int(float(dmg_s)) if re.match(r"^\d+(\.\d+)?$", dmg_s) else 0
+            label = re.sub(r"§.", "", fields.get("displayName") or fields.get("label") or "").strip()
+            found[(mod, item, dmg)] = {"mod": mod, "item": item, "dmg": dmg, "label": label}
     return list(found.values())
 
 
@@ -200,7 +309,6 @@ def lookup_display_name(modid: str, raw_name: str, lang_ru: dict, lang_en: dict)
         if c in lang_en:
             return lang_en[c]
 
-    # Частичный поиск без учёта регистра
     suffix = f".{low_name}.name"
     for k, v in lang_ru.items():
         if k.lower().endswith(suffix):
@@ -218,7 +326,7 @@ def main():
         input("Нажми Enter для выхода...")
         sys.exit(1)
 
-    print("=== LOLY SHOP Catalog Dumper ===")
+    print("=== LOLY SHOP & HYPERION Catalog Dumper v2 ===")
     print(f"Клиент: {CLIENT_DIR}")
     print(f"Вывод:  {OUT_DIR}")
     print()
@@ -226,6 +334,7 @@ def main():
     lang_ru = {}
     lang_en = {}
     icons_map = {}
+    icons_fuzzy = {}
     items_by_key = {}
 
     archives = []
@@ -242,52 +351,81 @@ def main():
     print(f"Найдено архивов для сканирования: {len(archives)}")
     for idx, jar in enumerate(archives, 1):
         print(f"  [{idx}/{len(archives)}] {jar.name}")
-        scan_archive(jar, lang_ru, lang_en, icons_map, items_by_key, extract_icons=True)
+        scan_archive(jar, lang_ru, lang_en, icons_map, icons_fuzzy, items_by_key, extract_icons=True)
 
     print()
     print(f"Русских переводов: {len(lang_ru)} | Английских: {len(lang_en)} | Иконок: {len(icons_map)}")
 
-    # Собираем итоговый список: приоритет реальным ID из minetweaker.log + все найденные предметы с иконками
     catalog = []
     seen = set()
 
-    mt_items = parse_minetweaker_log(CLIENT_DIR / "minetweaker.log")
-    print(f"Реальных ID из minetweaker.log: {len(mt_items)}")
+    def add_verified(entries, source_tag):
+        added = 0
+        for entry in entries:
+            mod = entry["mod"]
+            item = entry["item"]
+            dmg = entry["dmg"]
+            full_id = f"{mod}:{item}"
+            dedup = (full_id, dmg)
+            if dedup in seen:
+                continue
+            seen.add(dedup)
+            icon_path = find_icon_for_id(mod, item, icons_map, icons_fuzzy)
+            disp = entry.get("label") or lookup_display_name(mod, re.sub(r"^(item|tile)\.", "", item), lang_ru, lang_en)
+            catalog.append({
+                "id": full_id,
+                "dmg": dmg,
+                "displayName": disp,
+                "mod": mod.lower(),
+                "modName": MOD_NICE_NAMES.get(mod.lower(), mod),
+                "icon": icon_path,
+                "realId": True,
+                "source": source_tag,
+            })
+            added += 1
+        return added
 
-    for entry in mt_items:
-        mod = entry["mod"]
-        item = entry["item"]
-        dmg = entry["dmg"]
-        full_id = f"{mod}:{item}"
-        dedup = (full_id, dmg)
-        if dedup in seen:
-            continue
-        seen.add(dedup)
+    nei_items = parse_nei_dumps(CLIENT_DIR)
+    print(f"Точных ID из NEI dumps/*.csv: {len(nei_items)}")
+    add_verified(nei_items, "nei")
 
-        icon_key = f"{mod.lower()}:{item.lower()}"
-        icon_path = icons_map.get(icon_key)
-        if not icon_path:
-            # Пробуем убрать префиксы item. / tile.
-            clean = re.sub(r"^(item|tile)\.", "", item.lower())
-            icon_path = icons_map.get(f"{mod.lower()}:{clean}", "")
+    lua_items = parse_local_lua_items(HOME_DIR)
+    print(f"Проверенных ID из shopItems/hyperion: {len(lua_items)}")
+    add_verified(lua_items, "verified")
 
-        catalog.append({
-            "id": full_id,
-            "dmg": dmg,
-            "displayName": lookup_display_name(mod, re.sub(r"^(item|tile)\.", "", item), lang_ru, lang_en),
-            "mod": mod.lower(),
-            "modName": MOD_NICE_NAMES.get(mod.lower(), mod),
-            "icon": icon_path,
-            "source": "minetweaker",
-        })
+    mt_items = parse_minetweaker_files(CLIENT_DIR)
+    print(f"ID из minetweaker.log/scripts: {len(mt_items)}")
+    add_verified(mt_items, "minetweaker")
 
-    # Добавляем остальные предметы по текстурам и модам
+    if not nei_items:
+        print()
+        print("  [!] Совет: папка dumps/ пуста! Чтобы получить 100% точные ID всех предметов сервера:")
+        print("      В игре: Инвентарь -> Опции (NEI) -> Инструменты -> Дампы -> Предметы -> Дамп (CSV)")
+        print("      Потом снова запусти run_dump.bat.")
+        print()
+
+    # Отсеиваем служебные/лишние текстуры (грани блоков, состояния, анимации, GUI и т.п.)
+    junk_re = re.compile(
+        r"("
+        r"^(destroy_stage|water_|lava_|fire_layer|portal|missingno|particle|gui_|bg_|background|button_|slot_|bar_|progress_|font|ascii|colormap|foliage|grasscolor|watercolor|lightmap|glint|enchant|break_|crack_|flowing_|still_|ctm_|connected_)"
+        r"|(_top|_bottom|_bot|_side|_front|_back|_north|_south|_east|_west|_left|_right|_inner|_outer|_overlay|_mask|_shadow|_glow|_anim\w*|_flow\w*|_still|_stage_?\d+|_layer_?\d*|_active|_inactive|_idle|_lit|_unlit|_on|_off|_powered|_unpowered|_open|_closed|_connected|_ctm)\d*$"
+        r"|(_overlay|_mask|_anim|_flow|_stage_?\d+|_destroy)"
+        r"|^[0-9_]+$"
+        r")",
+        re.IGNORECASE,
+    )
+    skipped_junk = 0
+
+    # Остальные предметы по текстурам и модам (помечаем realId = False)
     for key, info in sorted(items_by_key.items()):
         mod = info["mod"]
         raw = info["rawName"]
+        if junk_re.search(raw):
+            skipped_junk += 1
+            continue
         full_id = f"{mod}:{raw}"
         dedup = (full_id, 0)
-        if dedup in seen:
+        if dedup in seen or any(k[0].lower() == full_id.lower() for k in seen):
             continue
         seen.add(dedup)
         catalog.append({
@@ -297,22 +435,22 @@ def main():
             "mod": mod,
             "modName": MOD_NICE_NAMES.get(mod, mod),
             "icon": info["icon"],
+            "realId": False,
             "source": "texture",
         })
 
     payload = {
         "generatedAt": __import__("datetime").datetime.now().strftime("%Y-%m-%d %H:%M"),
         "total": len(catalog),
+        "verified": sum(1 for x in catalog if x.get("realId")),
         "items": catalog,
     }
 
     with open(CATALOG_PATH, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
 
-    print()
-    print(f"ГОТОВО! Сохранено предметов в catalog.json: {len(catalog)}")
+    print(f"ГОТОВО! Предметов в catalog.json: {len(catalog)} (точных ID из игры: {payload['verified']}, отсеяно мусорных текстур: {skipped_junk})")
     print(f"Иконки лежат в: {ICONS_DIR}")
-    print("Теперь можешь открыть web/index.html или залить папку web/ на GitHub Pages.")
 
 
 if __name__ == "__main__":
