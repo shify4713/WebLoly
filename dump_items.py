@@ -358,6 +358,10 @@ def main():
 
     catalog = []
     seen = set()
+    verified_by_mod_name = {}
+
+    def norm_label(s: str) -> str:
+        return re.sub(r"[^a-zа-яё0-9]+", " ", (s or "").lower()).strip()
 
     def add_verified(entries, source_tag):
         added = 0
@@ -372,7 +376,7 @@ def main():
             seen.add(dedup)
             icon_path = find_icon_for_id(mod, item, icons_map, icons_fuzzy)
             disp = entry.get("label") or lookup_display_name(mod, re.sub(r"^(item|tile)\.", "", item), lang_ru, lang_en)
-            catalog.append({
+            rec = {
                 "id": full_id,
                 "dmg": dmg,
                 "displayName": disp,
@@ -381,7 +385,11 @@ def main():
                 "icon": icon_path,
                 "realId": True,
                 "source": source_tag,
-            })
+            }
+            catalog.append(rec)
+            nlab = norm_label(disp)
+            if nlab:
+                verified_by_mod_name.setdefault((mod.lower(), nlab), []).append(rec)
             added += 1
         return added
 
@@ -415,14 +423,29 @@ def main():
         re.IGNORECASE,
     )
     skipped_junk = 0
+    skipped_dups = 0
+    attached_icons = 0
 
     # Остальные предметы по текстурам и модам (помечаем realId = False)
+    # Если текстура по (мод, русское название) совпадает с реальным игровым ID (напр. AE2 ItemMultiMaterial:22),
+    # переносим иконку на настоящий ID и не создаём дубль с неправильным ID.
     for key, info in sorted(items_by_key.items()):
         mod = info["mod"]
         raw = info["rawName"]
         if junk_re.search(raw):
             skipped_junk += 1
             continue
+        disp = lookup_display_name(mod, raw, lang_ru, lang_en)
+        nlab = norm_label(disp)
+        key_mn = (mod.lower(), nlab)
+        if nlab and key_mn in verified_by_mod_name:
+            for ve in verified_by_mod_name[key_mn]:
+                if not ve.get("icon") and info["icon"]:
+                    ve["icon"] = info["icon"]
+                    attached_icons += 1
+            skipped_dups += 1
+            continue
+
         full_id = f"{mod}:{raw}"
         dedup = (full_id, 0)
         if dedup in seen or any(k[0].lower() == full_id.lower() for k in seen):
@@ -431,13 +454,33 @@ def main():
         catalog.append({
             "id": full_id,
             "dmg": 0,
-            "displayName": lookup_display_name(mod, raw, lang_ru, lang_en),
+            "displayName": disp,
             "mod": mod,
             "modName": MOD_NICE_NAMES.get(mod, mod),
             "icon": info["icon"],
             "realId": False,
             "source": "texture",
         })
+
+    # Второй проход: для оставшихся точных ID без иконки пытаемся добрать её через обратный поиск по названию в .lang
+    lang_by_mod_norm = {}
+    for src in (lang_ru, lang_en):
+        for lk, lv in src.items():
+            nl = norm_label(lv)
+            if not nl:
+                continue
+            parts = lk.split(".")
+            if len(parts) >= 3:
+                lang_by_mod_norm.setdefault(nl, []).append(parts[-2])
+    for rec in catalog:
+        if rec.get("realId") and not rec.get("icon"):
+            nl = norm_label(rec.get("displayName", ""))
+            for cand_name in lang_by_mod_norm.get(nl, []):
+                hit = find_icon_for_id(rec["mod"], cand_name, icons_map, icons_fuzzy)
+                if hit:
+                    rec["icon"] = hit
+                    attached_icons += 1
+                    break
 
     payload = {
         "generatedAt": __import__("datetime").datetime.now().strftime("%Y-%m-%d %H:%M"),
@@ -449,7 +492,11 @@ def main():
     with open(CATALOG_PATH, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
 
-    print(f"ГОТОВО! Предметов в catalog.json: {len(catalog)} (точных ID из игры: {payload['verified']}, отсеяно мусорных текстур: {skipped_junk})")
+    print(
+        f"ГОТОВО! Предметов в catalog.json: {len(catalog)} "
+        f"(точных ID из игры: {payload['verified']}, подтянуто иконок к ID: {attached_icons}, "
+        f"убрано дублей: {skipped_dups}, отсеяно мусора: {skipped_junk})"
+    )
     print(f"Иконки лежат в: {ICONS_DIR}")
 
 
