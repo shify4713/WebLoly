@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LOLY SHOP — Веб-админка</title>
+<style>
+  :root{
+    --bg:#10141c;--panel:#171d28;--header:#1e2634;--alt:#141a24;
+    --border:#2b364a;--text:#f1f5f9;--muted:#94a3b8;--dim:#64748b;
+    --emerald:#00a87e;--emerald-h:#008f6b;--cyan:#38bdf8;--gold:#fbbf24;
+    --red:#ef4444;--red-d:#dc2626;--amber:#f59e0b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,Segoe UI,Roboto,Arial,sans-serif}
+  header{position:sticky;top:0;z-index:20;background:var(--header);border-bottom:2px solid var(--emerald);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:.3px}
+  .brand .gem{color:var(--emerald)}
+  .badge{font-size:11px;padding:2px 8px;border-radius:999px;background:#0f172a;border:1px solid var(--border);color:var(--muted);font-weight:600}
+  .badge.ok{color:#34d399;border-color:#065f46;background:#052e23}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  button,.btn{background:#222b3b;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;transition:.12s}
+  button:hover{background:#2b364a}
+  button.primary{background:var(--emerald);border-color:var(--emerald);color:#fff}
+  button.primary:hover{background:var(--emerald-h)}
+  button.gold{background:var(--amber);border-color:var(--amber);color:#0f172a}
+  button.danger{background:var(--red-d);border-color:var(--red-d);color:#fff}
+  button.sm{padding:4px 8px;font-size:12px;border-radius:6px}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  input,select{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:6px 10px;font-size:13px;outline:none}
+  input:focus,select:focus{border-color:var(--cyan)}
+  main{max-width:1280px;margin:0 auto;padding:16px}
+  .tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .tab{padding:8px 16px;border-radius:9px;background:var(--panel);border:1px solid var(--border);color:var(--muted)}
+  .tab.active{background:var(--emerald);border-color:var(--emerald);color:#fff}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .filters input[type=search]{flex:1;min-width:220px}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:8px 8px;border-bottom:1px solid #222c3c;text-align:left;vertical-align:middle}
+  th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;background:var(--header)}
+  tr:nth-child(even) td{background:var(--alt)}
+  .icon-box{width:32px;height:32px;border-radius:6px;background:#0d1117;border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
+  .icon-box img{width:28px;height:28px;image-rendering:pixelated;object-fit:contain}
+  .icon-box.empty{color:var(--dim);font-size:11px}
+  .id-tag{font:11.5px ui-monospace,Consolas,monospace;color:var(--muted)}
+  .price-in{width:96px;color:var(--gold);font-weight:700;text-align:right}
+  .name-in{width:100%;min-width:170px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+  .item-card{background:var(--alt);border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;gap:10px;align-items:center}
+  .item-card .meta{flex:1;min-width:0}
+  .item-card .title{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item-card .sub{font:11px ui-monospace,Consolas,monospace;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row-actions{display:flex;gap:4px;white-space:nowrap}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:860px){.two-col{grid-template-columns:1fr}}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .modal-bg.open{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--border);border-radius:14px;width:100%;max-width:480px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  .modal h3{margin:0 0 12px;font-size:16px}
+  .field{margin-bottom:10px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+  .field input,.field select{width:100%}
+  .hint{font-size:12px;color:var(--muted);margin-top:4px}
+  .toast{position:fixed;bottom:18px;right:18px;background:#0f172a;border:1px solid var(--emerald);color:#fff;padding:10px 14px;border-radius:10px;font-weight:600;z-index:60;display:none;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+  .toast.err{border-color:var(--red);color:#fecaca}
+  .hidden{display:none!important}
+  .pager{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="gem">◆</span> LOLY SHOP
+    <span id="authBadge" class="badge">Только просмотр</span>
+  </div>
+  <div class="toolbar">
+    <button onclick="openSettings()">GitHub / Токен</button>
+    <button onclick="loadFromGitHub()">Загрузить с GitHub</button>
+    <button id="saveGhBtn" class="primary" onclick="saveToGitHub()">Сохранить на GitHub</button>
+    <button class="gold" onclick="exportMenu()">Скачать .txt</button>
+  </div>
+</header>
+
+<main>
+  <div class="tabs">
+    <button class="tab active" data-tab="shop" onclick="switchTab('shop')">Магазин (<span id="shopCount">0</span>)</button>
+    <button class="tab" data-tab="catalog" onclick="switchTab('catalog')">База предметов (<span id="catalogCount">0</span>)</button>
+    <button class="tab" data-tab="meta" onclick="switchTab('meta')">Категории и курс приёма</button>
+  </div>
+
+  <!-- TAB 1: SHOP -->
+  <section id="tab-shop" class="card">
+    <div class="filters">
+      <input id="shopSearch" type="search" placeholder="Поиск по названию или ID..." oninput="renderShop()">
+      <select id="shopCatFilter" onchange="renderShop()"></select>
+      <button class="primary" onclick="openAddShopItem()">+ Добавить вручную</button>
+      <label class="btn">Импорт shopItems.txt<input type="file" accept=".txt,.lua" class="hidden" onchange="importFile(event,'items')"></label>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:40px"></th>
+            <th>Название</th>
+            <th>ID / DMG</th>
+            <th>Категория</th>
+            <th style="text-align:right">Цена (эм.)</th>
+            <th style="width:120px">Порядок / Удалить</th>
+          </tr>
+        </thead>
+        <tbody id="shopBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 2: CATALOG -->
+  <section id="tab-catalog" class="card hidden">
+    <div class="filters">
+      <input id="catSearch" type="search" placeholder="Поиск по всем предметам (рус/англ/ID)..." oninput="catalogPage=1;renderCatalog()">
+      <select id="modFilter" onchange="catalogPage=1;renderCatalog()"></select>
+      <label class="btn">Загрузить catalog.json<input type="file" accept=".json" class="hidden" onchange="importCatalog(event)"></label>
+    </div>
+    <div id="catalogHint" class="hint" style="margin-bottom:10px"></div>
+    <div id="catalogGrid" class="grid"></div>
+    <div id="catalogPager" class="pager"></div>
+  </section>
+
+  <!-- TAB 3: CATEGORIES & CURRENCIES -->
+  <section id="tab-meta" class="hidden">
+    <div class="two-col">
+      <div class="card">
+        <div class="filters" style="justify-content:space-between">
+          <strong>Категории (categories.txt)</strong>
+          <div style="display:flex;gap:6px">
+            <label class="btn sm">Импорт<input type="file" accept=".txt,.lua" class="hidden" onchange="importFile(event,'categories')"></label>
+            <button class="primary sm" onclick="addCategory()">+ Добавить</button>
+          </div>
+        </div>
+        <table><tbody id="catsBody"></tbody></table>
+      </div>
+      <div class="card">
+        <div class="filters" style="justify-content:space-between">
+          <strong>Курс приёма (currencies.txt)</strong>
+          <div style="display:flex;gap:6px">
+            <label class="btn sm">Импорт<input type="file" accept=".txt,.lua" class="hidden" onchange="importFile(event,'currencies')"></label>
+            <button class="primary sm" onclick="addCurrency()">+ Добавить</button>
+          </div>
+        </div>
+        <table><tbody id="curBody"></tbody></table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- SETTINGS MODAL -->
+<div id="settingsModal" class="modal-bg">
+  <div class="modal">
+    <h3>Подключение к GitHub и защита</h3>
+    <div class="field"><label>Владелец (username)</label><input id="ghOwner" placeholder="shify4713"></div>
+    <div class="field"><label>Репозиторий</label><input id="ghRepo" placeholder="lua"></div>
+    <div class="field"><label>Ветка</label><input id="ghBranch" placeholder="main"></div>
+    <div class="field"><label>Папка магазина в репозитории</label><input id="ghPath" placeholder="loly_shop_recovered/home"></div>
+    <div class="field">
+      <label>Твой GitHub Token (PAT, хранится ТОЛЬКО в этом браузере)</label>
+      <input id="ghToken" type="password" placeholder="github_pat_...">
+      <div class="hint">Создай Fine-grained token только для репозитория с правом Contents: Read &amp; Write. Без токена никто не сможет сохранять изменения.</div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+      <button onclick="closeModal('settingsModal')">Отмена</button>
+      <button class="primary" onclick="saveSettings()">Сохранить настройки</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD ITEM MODAL -->
+<div id="itemModal" class="modal-bg">
+  <div class="modal">
+    <h3 id="itemModalTitle">Добавить товар</h3>
+    <div class="field"><label>Название</label><input id="mName" placeholder="Шлем Виверны"></div>
+    <div class="field"><label>ID предмета</label><input id="mId" placeholder="DraconicEvolution:wyvernHelm"></div>
+    <div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div><label>DMG (meta)</label><input id="mDmg" type="number" value="0"></div>
+      <div><label>Цена (эм.)</label><input id="mPrice" type="text" value="1"></div>
+    </div>
+    <div class="field"><label>Категория</label><select id="mCat"></select></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+      <button onclick="closeModal('itemModal')">Отмена</button>
+      <button class="primary" onclick="confirmAddShopItem()">Добавить</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const DEFAULT_CFG = { owner: "shify4713", repo: "lua", branch: "main", path: "loly_shop_recovered/home", token: "" };
+let cfg = Object.assign({}, DEFAULT_CFG, JSON.parse(localStorage.getItem("loly_cfg") || "{}"));
+
+let shopItems = JSON.parse(localStorage.getItem("loly_items") || "[]");
+let categories = JSON.parse(localStorage.getItem("loly_cats") || JSON.stringify([
+  { id: "draconic_evolution", name: "Draconic Evolution" },
+  { id: "industrial_craft", name: "Industrial Craft" },
+  { id: "applied_energistics", name: "Applied Energistics" },
+  { id: "thermal_dynamics", name: "Thermal" },
+  { id: "other", name: "Другое" }
+]));
+let currencies = JSON.parse(localStorage.getItem("loly_curs") || "[]");
+let catalogItems = [];
+let iconLookup = {};
+let catalogPage = 1;
+const PAGE_SIZE = 60;
+
+function toast(msg, err) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = "toast" + (err ? " err" : "");
+  el.style.display = "block";
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => el.style.display = "none", 3200);
+}
+
+function persistLocal() {
+  localStorage.setItem("loly_items", JSON.stringify(shopItems));
+  localStorage.setItem("loly_cats", JSON.stringify(categories));
+  localStorage.setItem("loly_curs", JSON.stringify(currencies));
+}
+
+function updateAuthBadge() {
+  const b = document.getElementById("authBadge");
+  const btn = document.getElementById("saveGhBtn");
+  if (cfg.token) {
+    b.textContent = "Админ подключён";
+    b.className = "badge ok";
+    btn.disabled = false;
+  } else {
+    b.textContent = "Только просмотр (нужен токен)";
+    b.className = "badge";
+    btn.disabled = false;
+  }
+}
+
+function openSettings() {
+  document.getElementById("ghOwner").value = cfg.owner;
+  document.getElementById("ghRepo").value = cfg.repo;
+  document.getElementById("ghBranch").value = cfg.branch;
+  document.getElementById("ghPath").value = cfg.path;
+  document.getElementById("ghToken").value = cfg.token;
+  document.getElementById("settingsModal").classList.add("open");
+}
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+function saveSettings() {
+  cfg = {
+    owner: document.getElementById("ghOwner").value.trim(),
+    repo: document.getElementById("ghRepo").value.trim(),
+    branch: document.getElementById("ghBranch").value.trim() || "main",
+    path: document.getElementById("ghPath").value.trim().replace(/^\/+|\/+$/g, ""),
+    token: document.getElementById("ghToken").value.trim()
+  };
+  localStorage.setItem("loly_cfg", JSON.stringify(cfg));
+  updateAuthBadge();
+  closeModal("settingsModal");
+  toast("Настройки сохранены локально в браузере");
+}
+
+function switchTab(name) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+  ["shop", "catalog", "meta"].forEach(k => document.getElementById("tab-" + k).classList.toggle("hidden", k !== name));
+  if (name === "catalog") renderCatalog();
+  if (name === "meta") renderMeta();
+}
+
+// --- Lua Table Parser & Serializer (совместим с OpenComputers serialization.unserialize) ---
+function parseLuaTable(src) {
+  src = src.replace(/^\uFEFF/, "").replace(/--[^\n]*/g, "");
+  const out = [];
+  const objRe = /\{([^{}]*)\}/g;
+  let m;
+  while ((m = objRe.exec(src)) !== null) {
+    const body = m[1];
+    const obj = {};
+    let has = false;
+    const kvRe = /([A-Za-z_][A-Za-z0-9_]*)\s*=\s*("((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|(-?\d+(?:\.\d+)?))/g;
+    let kv;
+    while ((kv = kvRe.exec(body)) !== null) {
+      has = true;
+      const k = kv[1];
+      if (kv[3] !== undefined) obj[k] = kv[3].replace(/\\"/g, '"').replace(/\\\\/g, "\\");
+      else if (kv[4] !== undefined) obj[k] = kv[4].replace(/\\'/g, "'").replace(/\\\\/g, "\\");
+      else obj[k] = Number(kv[5]);
+    }
+    if (has) out.push(obj);
+  }
+  return out;
+}
+
+function luaEsc(s) {
+  return '"' + String(s ?? "").replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\r?\n/g, " ") + '"';
+}
+function num(v) {
+  const n = Number(String(v ?? 0).replace(",", "."));
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : 0;
+}
+function serializeItems(arr) {
+  return "{\n" + arr.map(it =>
+`    {
+        id = ${luaEsc(it.id)},
+        dmg = ${Math.floor(Number(it.dmg) || 0)},
+        displayName = ${luaEsc(it.displayName)},
+        price = ${num(it.price)},
+        category = ${luaEsc(it.category || "other")}
+    }`
+  ).join(",\n") + "\n}";
+}
+function serializeCats(arr) {
+  return "{\n" + arr.map(c =>
+`    {
+        id = ${luaEsc(c.id)},
+        name = ${luaEsc(c.name)}
+    }`
+  ).join(",\n") + "\n}";
+}
+function serializeCurs(arr) {
+  return "{\n" + arr.map(c =>
+`    {
+        id = ${luaEsc(c.id)},
+        dmg = ${Math.floor(Number(c.dmg) || 0)},
+        displayName = ${luaEsc(c.displayName)},
+        price = ${num(c.price)}
+    }`
+  ).join(",\n") + "\n}";
+}
+
+// --- Icon helper ---
+function findIcon(id) {
+  if (!id) return "";
+  const low = id.toLowerCase();
+  if (iconLookup[low]) return iconLookup[low];
+  const parts = low.split(":");
+  if (parts.length === 2) {
+    const clean = parts[1].replace(/^(item|tile)\./, "");
+    if (iconLookup[parts[0] + ":" + clean]) return iconLookup[parts[0] + ":" + clean];
+  }
+  return "";
+}
+function iconHTML(id, explicitIcon) {
+  const src = explicitIcon || findIcon(id);
+  if (!src) return `<div class="icon-box empty">?</div>`;
+  return `<div class="icon-box"><img src="${src}" loading="lazy" onerror="this.parentElement.innerHTML='?';this.parentElement.classList.add('empty')"></div>`;
+}
+
+// --- Shop Tab ---
+function fillCategorySelects() {
+  const f = document.getElementById("shopCatFilter");
+  const prev = f.value;
+  f.innerHTML = `<option value="">Все категории</option>` + categories.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+  f.value = prev;
+  const ms = document.getElementById("mCat");
+  ms.innerHTML = categories.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+}
+
+function renderShop() {
+  fillCategorySelects();
+  document.getElementById("shopCount").textContent = shopItems.length;
+  const q = document.getElementById("shopSearch").value.trim().toLowerCase();
+  const cat = document.getElementById("shopCatFilter").value;
+  const body = document.getElementById("shopBody");
+  body.innerHTML = "";
+
+  shopItems.forEach((it, idx) => {
+    if (cat && it.category !== cat) return;
+    if (q && !(String(it.displayName||"").toLowerCase().includes(q) || String(it.id||"").toLowerCase().includes(q))) return;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${iconHTML(it.id)}</td>
+      <td><input class="name-in" value="${String(it.displayName||"").replace(/"/g,"&quot;")}" onchange="shopItems[${idx}].displayName=this.value.trim();persistLocal()"></td>
+      <td class="id-tag">${it.id}${it.dmg?":"+it.dmg:""}</td>
+      <td><select onchange="shopItems[${idx}].category=this.value;persistLocal()">${categories.map(c=>`<option value="${c.id}" ${c.id===it.category?"selected":""}>${c.name}</option>`).join("")}</select></td>
+      <td style="text-align:right"><input class="price-in" value="${it.price}" onchange="shopItems[${idx}].price=num(this.value);this.value=shopItems[${idx}].price;persistLocal()"></td>
+      <td class="row-actions">
+        <button class="sm" title="Вверх" onclick="moveItem(${idx},-1)">^</button>
+        <button class="sm" title="Вниз" onclick="moveItem(${idx},1)">v</button>
+        <button class="sm danger" title="Удалить" onclick="delItem(${idx})">X</button>
+      </td>`;
+    body.appendChild(tr);
+  });
+}
+
+function moveItem(idx, d) {
+  const t = idx + d;
+  if (t < 0 || t >= shopItems.length) return;
+  [shopItems[idx], shopItems[t]] = [shopItems[t], shopItems[idx]];
+  persistLocal(); renderShop();
+}
+function delItem(idx) {
+  if (!confirm(`Удалить «${shopItems[idx].displayName}»?`)) return;
+  shopItems.splice(idx, 1); persistLocal(); renderShop(); toast("Товар удалён");
+}
+function openAddShopItem(prefill) {
+  fillCategorySelects();
+  document.getElementById("mName").value = prefill?.displayName || "";
+  document.getElementById("mId").value = prefill?.id || "";
+  document.getElementById("mDmg").value = prefill?.dmg || 0;
+  document.getElementById("mPrice").value = prefill?.price || 1;
+  document.getElementById("itemModalTitle").textContent = prefill ? "Добавить из базы в магазин" : "Добавить товар вручную";
+  document.getElementById("itemModal").classList.add("open");
+  setTimeout(() => document.getElementById("mPrice").focus(), 40);
+}
+function confirmAddShopItem() {
+  const id = document.getElementById("mId").value.trim();
+  const name = document.getElementById("mName").value.trim();
+  const dmg = Math.floor(Number(document.getElementById("mDmg").value) || 0);
+  const price = num(document.getElementById("mPrice").value);
+  const cat = document.getElementById("mCat").value || (categories[0]?.id || "other");
+  if (!id || !name) return toast("Укажи ID и название", true);
+  shopItems.push({ id, dmg, displayName: name, price, category: cat });
+  persistLocal(); closeModal("itemModal"); renderShop(); toast("Добавлено: " + name);
+}
+
+// --- Catalog Tab ---
+function buildCatalogIndex() {
+  iconLookup = {};
+  const mods = {};
+  catalogItems.forEach(it => {
+    if (it.icon) {
+      iconLookup[it.id.toLowerCase()] = it.icon;
+      const clean = it.id.toLowerCase().replace(/:(item|tile)\./, ":");
+      iconLookup[clean] = it.icon;
+    }
+    mods[it.mod] = it.modName || it.mod;
+  });
+  const mf = document.getElementById("modFilter");
+  mf.innerHTML = `<option value="">Все моды</option>` + Object.entries(mods).sort((a,b)=>a[1].localeCompare(b[1])).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+  document.getElementById("catalogCount").textContent = catalogItems.length;
+  renderShop();
+}
+
+function renderCatalog() {
+  const hint = document.getElementById("catalogHint");
+  const grid = document.getElementById("catalogGrid");
+  const pager = document.getElementById("catalogPager");
+  if (!catalogItems.length) {
+    hint.textContent = "База ещё не загружена. Запусти run_dump.bat (создаст catalog.json и папку icons/), потом загрузи catalog.json кнопкой выше или залей на GitHub Pages.";
+    grid.innerHTML = ""; pager.innerHTML = ""; return;
+  }
+  const q = document.getElementById("catSearch").value.trim().toLowerCase();
+  const mod = document.getElementById("modFilter").value;
+  const filtered = catalogItems.filter(it => {
+    if (mod && it.mod !== mod) return false;
+    if (q && !(it.displayName.toLowerCase().includes(q) || it.id.toLowerCase().includes(q))) return false;
+    return true;
+  });
+  hint.textContent = `Найдено: ${filtered.length} из ${catalogItems.length}`;
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  catalogPage = Math.max(1, Math.min(catalogPage, pages));
+  const slice = filtered.slice((catalogPage - 1) * PAGE_SIZE, catalogPage * PAGE_SIZE);
+
+  grid.innerHTML = slice.map(it => {
+    const safe = JSON.stringify({ id: it.id, dmg: it.dmg, displayName: it.displayName, price: 1 }).replace(/"/g, "&quot;");
+    return `<div class="item-card">
+      ${iconHTML(it.id, it.icon)}
+      <div class="meta">
+        <div class="title" title="${it.displayName}">${it.displayName}</div>
+        <div class="sub" title="${it.id}">${it.id}${it.dmg?":"+it.dmg:""}</div>
+      </div>
+      <button class="primary sm" onclick="openAddShopItem(${safe})">+ В магаз</button>
+    </div>`;
+  }).join("");
+
+  pager.innerHTML = pages > 1
+    ? `<button class="sm" ${catalogPage<=1?"disabled":""} onclick="catalogPage--;renderCatalog()">Назад</button>
+       <span class="hint">Стр. ${catalogPage} / ${pages}</span>
+       <button class="sm" ${catalogPage>=pages?"disabled":""} onclick="catalogPage++;renderCatalog()">Вперёд</button>`
+    : "";
+}
+
+function importCatalog(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const data = JSON.parse(r.result);
+      catalogItems = Array.isArray(data) ? data : (data.items || []);
+      buildCatalogIndex(); renderCatalog();
+      toast(`Загружено предметов: ${catalogItems.length}`);
+    } catch (err) { toast("Ошибка JSON: " + err.message, true); }
+  };
+  r.readAsText(f, "utf-8");
+}
+
+// --- Categories & Currencies ---
+function renderMeta() {
+  document.getElementById("catsBody").innerHTML = categories.map((c, i) => `
+    <tr>
+      <td><input value="${String(c.name).replace(/"/g,"&quot;")}" onchange="categories[${i}].name=this.value.trim();persistLocal();renderShop()" style="width:100%"></td>
+      <td class="id-tag">${c.id}</td>
+      <td class="row-actions">
+        <button class="sm" onclick="if(${i}>0){[categories[${i}],categories[${i-1}]]=[categories[${i-1}],categories[${i}]];persistLocal();renderMeta()}">^</button>
+        <button class="sm" onclick="if(${i}<categories.length-1){[categories[${i}],categories[${i+1}]]=[categories[${i+1}],categories[${i}]];persistLocal();renderMeta()}">v</button>
+        <button class="sm danger" onclick="categories.splice(${i},1);persistLocal();renderMeta();renderShop()">X</button>
+      </td>
+    </tr>`).join("");
+
+  document.getElementById("curBody").innerHTML = currencies.map((c, i) => `
+    <tr>
+      <td><input value="${String(c.displayName).replace(/"/g,"&quot;")}" onchange="currencies[${i}].displayName=this.value.trim();persistLocal()" style="width:100%"></td>
+      <td class="id-tag">${c.id}${c.dmg?":"+c.dmg:""}</td>
+      <td><input class="price-in" value="${c.price}" onchange="currencies[${i}].price=num(this.value);persistLocal()"></td>
+      <td><button class="sm danger" onclick="currencies.splice(${i},1);persistLocal();renderMeta()">X</button></td>
+    </tr>`).join("");
+}
+function addCategory() {
+  const name = prompt("Название категории:"); if (!name) return;
+  const id = prompt("ID (латиницей):", name.toLowerCase().replace(/[^a-z0-9_]+/g, "_")); if (!id) return;
+  categories.push({ id: id.trim(), name: name.trim() });
+  persistLocal(); renderMeta(); renderShop();
+}
+function addCurrency() {
+  const displayName = prompt("Название валюты:"); if (!displayName) return;
+  const id = prompt("ID предмета (mod:item):"); if (!id) return;
+  const dmg = Math.floor(Number(prompt("DMG (обычно 0):", "0")) || 0);
+  const price = num(prompt("Курс (эм. за 1 шт):", "1"));
+  currencies.push({ id: id.trim(), dmg, displayName: displayName.trim(), price });
+  persistLocal(); renderMeta();
+}
+
+// --- Local Import / Export ---
+function importFile(e, kind) {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const parsed = parseLuaTable(r.result);
+    if (kind === "items") { shopItems = parsed; renderShop(); }
+    else if (kind === "categories") { categories = parsed; renderMeta(); renderShop(); }
+    else if (kind === "currencies") { currencies = parsed; renderMeta(); }
+    persistLocal();
+    toast(`Импортировано (${kind}): ${parsed.length}`);
+  };
+  r.readAsText(f, "utf-8");
+}
+
+function downloadText(name, content) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content], { type: "text/plain;charset=utf-8" }));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function exportMenu() {
+  downloadText("shopItems.txt", serializeItems(shopItems));
+  downloadText("categories.txt", serializeCats(categories));
+  if (currencies.length) downloadText("currencies.txt", serializeCurs(currencies));
+  toast("Файлы .txt скачаны");
+}
+
+// --- GitHub API Sync ---
+function ghHeaders() {
+  const h = { "Accept": "application/vnd.github+json" };
+  if (cfg.token) h["Authorization"] = "Bearer " + cfg.token;
+  return h;
+}
+function b64DecodeUtf8(b64) {
+  const bin = atob(b64.replace(/\n/g, ""));
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+function b64EncodeUtf8(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  bytes.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin);
+}
+
+async function ghGetFile(filename) {
+  const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}/${filename}?ref=${cfg.branch}`;
+  const res = await fetch(url, { headers: ghHeaders() });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`${filename}: HTTP ${res.status}`);
+  return await res.json();
+}
+
+async function loadFromGitHub() {
+  try {
+    toast("Загружаю с GitHub...");
+    const [it, ct, cr] = await Promise.all([
+      ghGetFile("shopItems.txt"),
+      ghGetFile("categories.txt"),
+      ghGetFile("currencies.txt")
+    ]);
+    if (it?.content) shopItems = parseLuaTable(b64DecodeUtf8(it.content));
+    if (ct?.content) categories = parseLuaTable(b64DecodeUtf8(ct.content));
+    if (cr?.content) currencies = parseLuaTable(b64DecodeUtf8(cr.content));
+    persistLocal(); renderShop(); renderMeta();
+    toast(`Загружено: товаров ${shopItems.length}, категорий ${categories.length}`);
+  } catch (e) { toast("Ошибка GitHub: " + e.message, true); }
+}
+
+async function ghPutFile(filename, content, message) {
+  const existing = await ghGetFile(filename);
+  const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}/${filename}`;
+  const body = { message, content: b64EncodeUtf8(content), branch: cfg.branch };
+  if (existing?.sha) body.sha = existing.sha;
+  const res = await fetch(url, { method: "PUT", headers: { ...ghHeaders(), "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error(`${filename}: HTTP ${res.status}`);
+}
+
+async function saveToGitHub() {
+  if (!cfg.token) { openSettings(); return toast("Вставь свой GitHub Token для сохранения", true); }
+  try {
+    toast("Сохраняю на GitHub...");
+    const msg = "Update LOLY SHOP via Web Admin";
+    await ghPutFile("shopItems.txt", serializeItems(shopItems), msg);
+    await ghPutFile("categories.txt", serializeCats(categories), msg);
+    if (currencies.length) await ghPutFile("currencies.txt", serializeCurs(currencies), msg);
+    toast("Сохранено на GitHub! В игре нажми «Обновить с GitHub»");
+  } catch (e) { toast("Ошибка сохранения: " + e.message, true); }
+}
+
+// Auto-load catalog.json when served over HTTP / GitHub Pages
+(async () => {
+  updateAuthBadge();
+  renderShop();
+  try {
+    const res = await fetch("./catalog.json");
+    if (res.ok) {
+      const data = await res.json();
+      catalogItems = Array.isArray(data) ? data : (data.items || []);
+      buildCatalogIndex();
+    }
+  } catch (_) {}
+})();
+</script>
+</body>
+</html>
