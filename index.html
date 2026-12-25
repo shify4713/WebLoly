@@ -239,7 +239,7 @@
         <option value="crafter">Уже в крафте</option>
         <option value="both">И в магазе, и в крафте</option>
       </select>
-      <label class="btn sm" style="display:flex;align-items:center;gap:6px;cursor:pointer"><input id="catRealOnly" type="checkbox" onchange="catalogPage=1;renderCatalog()"> Только точные ID</label>
+      <label class="btn sm" style="display:flex;align-items:center;gap:6px;cursor:pointer"><input id="catRealOnly" type="checkbox" checked onchange="catalogPage=1;renderCatalog()"> Только точные ID</label>
       <label class="btn">Загрузить catalog.json<input type="file" accept=".json" class="hidden" onchange="importCatalog(event)"></label>
     </div>
     <div id="catalogHint" class="hint" style="margin-bottom:10px"></div>
@@ -1495,7 +1495,7 @@ async function loadLogsAndBalances() {
   renderCrafter();
   renderLogsTab();
   try {
-    const res = await fetch("./catalog.json");
+    const res = await fetch(`./catalog.json?_t=${Date.now()}`, { cache: "no-store" });
     if (res.ok) {
       const data = await res.json();
       catalogItems = Array.isArray(data) ? data : (data.items || []);
