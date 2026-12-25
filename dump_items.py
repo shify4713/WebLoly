@@ -204,13 +204,16 @@ def find_icon_for_id(mod: str, item: str, icons_map: dict, icons_fuzzy: dict) ->
 
 
 def parse_nei_dumps(client_dir: Path) -> list:
-    """Читает NEI CSV-дампы из dumps/item*.csv — 100% точные игровые ID."""
+    """Читает NEI CSV-дампы из dumps/itempanel*.csv и dumps/item*.csv."""
     dumps_dir = client_dir / "dumps"
     if not dumps_dir.exists():
         return []
     found = {}
-    for p in sorted(dumps_dir.glob("*.csv")):
-        if "item" not in p.name.lower() and "block" not in p.name.lower():
+    # Сначала читаем item.csv / block.csv (базовые meta=0), затем itempanel*.csv (перезаписывает с точными meta и именами!)
+    files = sorted(dumps_dir.glob("*.csv"), key=lambda p: (1 if "panel" in p.name.lower() else 0, p.name.lower()))
+    for p in files:
+        low = p.name.lower()
+        if "item" not in low and "block" not in low:
             continue
         try:
             with open(p, "r", encoding="utf-8", errors="ignore", newline="") as f:
@@ -218,20 +221,87 @@ def parse_nei_dumps(client_dir: Path) -> list:
                 if not reader.fieldnames:
                     continue
                 for row in reader:
-                    raw_id = (row.get("Name") or row.get("name") or "").strip()
+                    raw_id = (
+                        row.get("Item Name")
+                        or row.get("Name")
+                        or row.get("name")
+                        or ""
+                    ).strip()
                     if ":" not in raw_id:
                         continue
                     mod, item = raw_id.split(":", 1)
-                    if not mod or not item:
+                    if not mod or not item or raw_id == "minecraft:air":
                         continue
-                    dmg_s = (row.get("Meta") or row.get("Damage") or row.get("meta") or "0").strip()
+                    dmg_s = (
+                        row.get("Item meta")
+                        or row.get("Item Meta")
+                        or row.get("Meta")
+                        or row.get("Damage")
+                        or row.get("meta")
+                        or "0"
+                    ).strip()
                     dmg = int(dmg_s) if dmg_s.isdigit() else 0
-                    label = (row.get("Display Name") or row.get("displayName") or "").strip()
+                    label = (
+                        row.get("Display Name")
+                        or row.get("displayName")
+                        or row.get("Unlocalized Name")
+                        or ""
+                    ).strip()
                     label = re.sub(r"§.", "", label).strip()
+                    if label.lower() == "null":
+                        label = ""
                     key = (mod, item, dmg)
                     found[key] = {"mod": mod, "item": item, "dmg": dmg, "label": label}
         except Exception as e:
             print(f"  [!] Ошибка чтения {p.name}: {e}")
+    return list(found.values())
+
+
+def parse_ae_crafters_json(client_dir: Path) -> list:
+    """Извлекает реальные серверные ID + damage (включая все уровни панелей) из config/ae_crafters.json."""
+    path = client_dir / "config" / "ae_crafters.json"
+    if not path.exists():
+        return []
+    found = {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8", errors="ignore"))
+    except Exception as e:
+        print(f"  [!] Ошибка чтения ae_crafters.json: {e}")
+        return []
+
+    def add_obj(obj, label=""):
+        if not isinstance(obj, dict):
+            return
+        raw_id = str(obj.get("id") or "").strip()
+        if ":" not in raw_id or raw_id == "minecraft:air":
+            return
+        mod, item = raw_id.split(":", 1)
+        try:
+            dmg = int(obj.get("damage") or obj.get("meta") or 0)
+        except Exception:
+            dmg = 0
+        key = (mod, item, dmg)
+        existing = found.get(key)
+        if not existing or (not existing.get("label") and label):
+            found[key] = {"mod": mod, "item": item, "dmg": dmg, "label": label}
+
+    crafters = data.get("crafters", {})
+    if isinstance(crafters, dict):
+        for crafter in crafters.values():
+            recipes = crafter.get("recipes", {}) if isinstance(crafter, dict) else {}
+            if not isinstance(recipes, dict):
+                continue
+            for rkey, rec in recipes.items():
+                if not isinstance(rec, dict):
+                    continue
+                res = rec.get("result")
+                label = ""
+                m_panel = re.match(r"^panel_(\d+)_lvl$", str(rkey))
+                if m_panel:
+                    label = f"Солнечная панель {m_panel.group(1)}-го уровня"
+                add_obj(res, label=label)
+                for ing in rec.get("ingredients") or []:
+                    add_obj(ing)
     return list(found.values())
 
 
@@ -397,6 +467,10 @@ def main():
     print(f"Точных ID из NEI dumps/*.csv: {len(nei_items)}")
     add_verified(nei_items, "nei")
 
+    crafter_items = parse_ae_crafters_json(CLIENT_DIR)
+    print(f"Точных ID из config/ae_crafters.json: {len(crafter_items)}")
+    add_verified(crafter_items, "ae_crafters")
+
     lua_items = parse_local_lua_items(HOME_DIR)
     print(f"Проверенных ID из shopItems/hyperion: {len(lua_items)}")
     add_verified(lua_items, "verified")
@@ -405,11 +479,13 @@ def main():
     print(f"ID из minetweaker.log/scripts: {len(mt_items)}")
     add_verified(mt_items, "minetweaker")
 
-    if not nei_items:
+    has_itempanel = any("panel" in p.name.lower() for p in (CLIENT_DIR / "dumps").glob("*.csv")) if (CLIENT_DIR / "dumps").exists() else False
+    if not has_itempanel:
         print()
-        print("  [!] Совет: папка dumps/ пуста! Чтобы получить 100% точные ID всех предметов сервера:")
-        print("      В игре: Инвентарь -> Опции (NEI) -> Инструменты -> Дампы -> Предметы -> Дамп (CSV)")
-        print("      Потом снова запусти run_dump.bat.")
+        print("  [!] Совет: item.csv хранит только meta=0 (без подтипов, напр. панелей 2-10 ур. и процессоров).")
+        print("      Чтобы вытянуть ВСЕ предметы сервера с точными ID:dmg и русскими названиями:")
+        print("      В игре: Инвентарь -> Опции (NEI) -> Инструменты -> Дампы -> Item Panel (Панель предметов) -> Дамп (CSV)")
+        print("      Потом снова запусти run_dump.bat (и push_all.bat чтобы залить catalog.json).")
         print()
 
     # Отсеиваем служебные/лишние текстуры (грани блоков, состояния, анимации, GUI и т.п.)
