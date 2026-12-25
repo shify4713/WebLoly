@@ -90,6 +90,30 @@
   .hidden{display:none!important}
   .pager{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:12px}
   .stats-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:12.5px;color:var(--muted)}
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-bottom:14px}
+  .kpi-card{background:var(--alt);border:1px solid var(--border);border-radius:10px;padding:11px 13px}
+  .kpi-card .kpi-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
+  .kpi-card .kpi-val{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
+  .kpi-card .kpi-sub{font-size:11.5px;color:var(--dim);margin-top:3px;font-variant-numeric:tabular-nums}
+  .analytics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:14px}
+  .rank-list{display:flex;flex-direction:column;gap:8px}
+  .rank-row{display:flex;flex-direction:column;gap:3px}
+  .rank-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px}
+  .rank-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .rank-num{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap;color:var(--gold)}
+  .rank-sub{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .rank-bar-bg{height:5px;border-radius:999px;background:#0f172a;overflow:hidden}
+  .rank-bar{height:100%;border-radius:999px;background:var(--emerald)}
+  .rank-bar.cyan{background:var(--cyan)}
+  .rank-bar.gold{background:var(--gold)}
+  .rank-bar.violet{background:var(--violet)}
+  .day-chart{display:flex;align-items:flex-end;gap:4px;height:118px;padding:8px 4px 2px;overflow-x:auto}
+  .day-col{flex:1;min-width:22px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px}
+  .day-bar{width:100%;max-width:34px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,var(--emerald),#065f46);min-height:2px;transition:.15s}
+  .day-bar:hover{filter:brightness(1.25)}
+  .day-lbl{font-size:10px;color:var(--dim);white-space:nowrap}
+  .day-val{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  @media(max-width:900px){.logs-bottom-grid{grid-template-columns:1fr!important}}
 </style>
 </head>
 <body>
@@ -278,6 +302,12 @@
     <div class="card">
       <div class="filters">
         <input id="logSearch" type="search" placeholder="Поиск по нику или товару..." oninput="renderLogsTab()">
+        <select id="logPeriod" onchange="renderLogsTab()">
+          <option value="7">За 7 дней</option>
+          <option value="30">За 30 дней</option>
+          <option value="60" selected>За 60 дней</option>
+          <option value="0">Всё время</option>
+        </select>
         <select id="logTypeFilter" onchange="renderLogsTab()">
           <option value="all">Все операции</option>
           <option value="buy">Покупки</option>
@@ -287,9 +317,53 @@
         <button class="primary" onclick="loadLogsAndBalances()">Обновить с GitHub</button>
         <span class="badge">Хранение: 60 дней</span>
       </div>
+      <div id="logsKpi" class="kpi-grid"></div>
       <div class="stats-bar" id="logsStats"></div>
     </div>
-    <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px">
+
+    <div class="analytics-grid">
+      <div class="card" style="margin-bottom:0">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <strong>Топ по тратам (покупки)</strong>
+          <span class="badge ok">Игроки</span>
+        </div>
+        <div id="topSpenders" class="rank-list"></div>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <strong>Топ по пополнениям</strong>
+          <span class="badge cyan">Внесли</span>
+        </div>
+        <div id="topTopups" class="rank-list"></div>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <strong>Топ по балансам</strong>
+          <span class="badge warn">На счетах</span>
+        </div>
+        <div id="topBalances" class="rank-list"></div>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px">
+          <strong>Топ покупаемых товаров</strong>
+          <select id="topItemSort" onchange="renderLogsTab()" style="padding:3px 7px;font-size:11.5px">
+            <option value="sum">По выручке</option>
+            <option value="qty">По количеству</option>
+          </select>
+        </div>
+        <div id="topItems" class="rank-list"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px">
+        <strong>Динамика выручки по дням</strong>
+        <span id="dailyChartHint" class="hint" style="margin:0"></span>
+      </div>
+      <div id="logsDailyChart" class="day-chart"></div>
+    </div>
+
+    <div class="logs-bottom-grid" style="display:grid;grid-template-columns:2fr 1fr;gap:14px">
       <div class="card">
         <div style="margin-bottom:8px"><strong>Последние операции (shop_logs.json)</strong></div>
         <div style="overflow-x:auto;max-height:540px;overflow-y:auto">
@@ -1395,14 +1469,67 @@ function normalizeOpType(t) {
   return s;
 }
 
+function parseLogTs(entry) {
+  const ts = Number(entry?.ts);
+  if (Number.isFinite(ts) && ts > 1000000000) return ts * 1000;
+  const s = String(entry?.time || "").trim();
+  // DD.MM.YYYY HH:MM(:SS)
+  let m = s.match(/^(\d{2})\.(\d{2})\.(\d{4})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/);
+  if (m) {
+    return new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime();
+  }
+  // YYYY-MM-DD HH:MM(:SS)
+  m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/);
+  if (m) {
+    return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime();
+  }
+  return 0;
+}
+
+function fmtNum(n) {
+  const x = Number(n) || 0;
+  return x.toLocaleString("ru-RU", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+
+function renderRankList(elId, rows, emptyText, barClass) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  if (!rows.length) {
+    el.innerHTML = `<div class="hint" style="padding:10px 0">${emptyText}</div>`;
+    return;
+  }
+  const maxVal = Math.max(...rows.map(r => r.val), 0.0001);
+  el.innerHTML = rows.map((r, i) => {
+    const pct = Math.max(2, Math.min(100, (r.val / maxVal) * 100));
+    const numColor = barClass === "cyan" ? "var(--cyan)" : (barClass === "violet" ? "var(--violet)" : (barClass === "gold" ? "var(--gold)" : "#34d399"));
+    return `<div class="rank-row">
+      <div class="rank-head">
+        <span class="rank-name"><span style="color:var(--dim);margin-right:5px">${i + 1}.</span><b>${escAttr(r.name)}</b></span>
+        <span class="rank-num" style="color:${numColor}">${r.valueText}</span>
+      </div>
+      <div class="rank-bar-bg"><div class="rank-bar ${barClass || ""}" style="width:${pct.toFixed(1)}%"></div></div>
+      ${r.sub ? `<div class="rank-sub">${r.sub}</div>` : ""}
+    </div>`;
+  }).join("");
+}
+
 function renderLogsTab() {
   const countEl = document.getElementById("logsCount");
   if (countEl) countEl.textContent = shopLogs.length;
 
   const q = (document.getElementById("logSearch")?.value || "").trim().toLowerCase();
   const tf = document.getElementById("logTypeFilter")?.value || "all";
+  const periodDays = Number(document.getElementById("logPeriod")?.value ?? 60);
+  const itemSort = document.getElementById("topItemSort")?.value || "sum";
 
-  const filtered = shopLogs
+  const cutoffMs = periodDays > 0 ? (Date.now() - periodDays * 86400 * 1000) : 0;
+  const periodLogs = shopLogs.filter(e => {
+    if (!cutoffMs) return true;
+    const ms = parseLogTs(e);
+    return !ms || ms >= cutoffMs;
+  });
+
+  const filtered = periodLogs
     .slice()
     .reverse()
     .filter(e => {
@@ -1412,20 +1539,198 @@ function renderLogsTab() {
       return true;
     });
 
-  const buys = shopLogs.filter(e => normalizeOpType(e.type) === "buy").length;
-  const sells = shopLogs.filter(e => normalizeOpType(e.type) === "sell").length;
-  const topups = shopLogs.filter(e => normalizeOpType(e.type) === "topup").length;
+  // --- Аналитика по периоду ---
+  let buyCnt = 0, buySum = 0;
+  let sellCnt = 0, sellSum = 0;
+  let topupCnt = 0, topupSum = 0;
+  const balMap = new Map();
+  for (const b of playerBalances) {
+    balMap.set(String(b.user || ""), Number(b.balance) || 0);
+  }
   const balTotal = playerBalances.reduce((s, x) => s + (Number(x.balance) || 0), 0);
+
+  const spendByUser = new Map();
+  const topupByUser = new Map();
+  const activeUsers = new Set();
+  const buyerUsers = new Set();
+  const itemStats = new Map();
+  const dayStats = new Map();
+
+  for (const e of periodLogs) {
+    const nt = normalizeOpType(e.type);
+    const user = String(e.user || "Неизвестно");
+    const sum = Math.max(0, Number(e.priceCount) || 0);
+    const qty = Math.max(0, Number(e.itemCount) || 0);
+    const itemName = String(e.itemName || "Без названия");
+    activeUsers.add(user);
+
+    const ms = parseLogTs(e);
+    let dayKey = "";
+    if (ms > 0) {
+      const d = new Date(ms);
+      dayKey = `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}`;
+    } else if (e.time) {
+      const m = String(e.time).match(/(\d{2}\.\d{2})/);
+      if (m) dayKey = m[1];
+    }
+
+    if (nt === "buy") {
+      buyCnt++;
+      buySum += sum;
+      buyerUsers.add(user);
+
+      const u = spendByUser.get(user) || { sum: 0, cnt: 0, qty: 0 };
+      u.sum += sum; u.cnt++; u.qty += qty;
+      spendByUser.set(user, u);
+
+      const it = itemStats.get(itemName) || { sum: 0, qty: 0, cnt: 0 };
+      it.sum += sum; it.qty += qty; it.cnt++;
+      itemStats.set(itemName, it);
+
+      if (dayKey) {
+        const ds = dayStats.get(dayKey) || { sum: 0, cnt: 0, order: ms || 0 };
+        ds.sum += sum; ds.cnt++;
+        if (ms && (!ds.order || ms < ds.order)) ds.order = ms;
+        dayStats.set(dayKey, ds);
+      }
+    } else if (nt === "sell") {
+      sellCnt++;
+      sellSum += sum;
+    } else if (nt === "topup") {
+      topupCnt++;
+      topupSum += sum;
+      const u = topupByUser.get(user) || { sum: 0, cnt: 0 };
+      u.sum += sum; u.cnt++;
+      topupByUser.set(user, u);
+    }
+  }
+
+  const avgCheck = buyCnt > 0 ? (buySum / buyCnt) : 0;
+  const kpiEl = document.getElementById("logsKpi");
+  if (kpiEl) {
+    kpiEl.innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-label">Выручка (покупки)</div>
+        <div class="kpi-val" style="color:#34d399">${fmtNum(buySum)} эм.</div>
+        <div class="kpi-sub">${buyCnt} покупок</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Пополнения</div>
+        <div class="kpi-val" style="color:var(--cyan)">${fmtNum(topupSum)} эм.</div>
+        <div class="kpi-sub">${topupCnt} внесений</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Скупка у игроков</div>
+        <div class="kpi-val" style="color:var(--amber)">${fmtNum(sellSum)} эм.</div>
+        <div class="kpi-sub">${sellCnt} операций</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Средний чек</div>
+        <div class="kpi-val" style="color:var(--gold)">${fmtNum(avgCheck)} эм.</div>
+        <div class="kpi-sub">по покупкам</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Активных игроков</div>
+        <div class="kpi-val" style="color:var(--violet)">${activeUsers.size}</div>
+        <div class="kpi-sub">${buyerUsers.size} покупали</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Сумма балансов</div>
+        <div class="kpi-val" style="color:var(--text)">${fmtNum(balTotal)} эм.</div>
+        <div class="kpi-sub">${playerBalances.length} счетов</div>
+      </div>
+    `;
+  }
 
   const statsEl = document.getElementById("logsStats");
   if (statsEl) {
     statsEl.innerHTML = `
-      <span class="badge ok">Покупок: ${buys}</span>
-      <span class="badge warn">Продаж: ${sells}</span>
-      <span class="badge cyan">Пополнений: ${topups}</span>
-      <span class="badge">Игроков с балансом: ${playerBalances.length}</span>
-      <span class="badge">Сумма балансов: ${balTotal.toFixed(2)} эм.</span>
+      <span class="badge ok">Покупок: ${buyCnt}</span>
+      <span class="badge warn">Продаж: ${sellCnt}</span>
+      <span class="badge cyan">Пополнений: ${topupCnt}</span>
+      <span class="badge">Показано записей: ${filtered.length} из ${periodLogs.length}</span>
     `;
+  }
+
+  // Топы (по 8 строк)
+  const spenderRows = [...spendByUser.entries()]
+    .sort((a, b) => b[1].sum - a[1].sum)
+    .slice(0, 8)
+    .map(([name, st]) => {
+      const bal = balMap.get(name);
+      const balStr = bal !== undefined ? ` · баланс ${fmtNum(bal)} эм.` : "";
+      return {
+        name,
+        val: st.sum,
+        valueText: `${fmtNum(st.sum)} эм.`,
+        sub: `${st.cnt} покуп. · ср. чек ${fmtNum(st.sum / Math.max(1, st.cnt))} эм.${balStr}`,
+      };
+    });
+  renderRankList("topSpenders", spenderRows, "Пока нет данных о покупках за этот период.", "");
+
+  const topupRows = [...topupByUser.entries()]
+    .sort((a, b) => b[1].sum - a[1].sum)
+    .slice(0, 8)
+    .map(([name, st]) => ({
+      name,
+      val: st.sum,
+      valueText: `${fmtNum(st.sum)} эм.`,
+      sub: `${st.cnt} пополн.`,
+    }));
+  renderRankList("topTopups", topupRows, "Пока нет пополнений за этот период.", "cyan");
+
+  const balanceRows = playerBalances
+    .slice()
+    .sort((a, b) => (Number(b.balance) || 0) - (Number(a.balance) || 0))
+    .slice(0, 8)
+    .map(b => {
+      const bal = Number(b.balance) || 0;
+      const pct = balTotal > 0 ? ((bal / balTotal) * 100).toFixed(1) : "0.0";
+      return {
+        name: String(b.user || "Неизвестно"),
+        val: bal,
+        valueText: `${fmtNum(bal)} эм.`,
+        sub: `${pct}% от общей суммы балансов`,
+      };
+    });
+  renderRankList("topBalances", balanceRows, "Данных по балансам пока нет.", "gold");
+
+  const itemRows = [...itemStats.entries()]
+    .sort((a, b) => itemSort === "qty" ? (b[1].qty - a[1].qty) : (b[1].sum - a[1].sum))
+    .slice(0, 8)
+    .map(([name, st]) => {
+      const share = buySum > 0 ? ((st.sum / buySum) * 100).toFixed(1) : "0.0";
+      return {
+        name,
+        val: itemSort === "qty" ? st.qty : st.sum,
+        valueText: itemSort === "qty" ? `${fmtNum(st.qty)} шт.` : `${fmtNum(st.sum)} эм.`,
+        sub: `${fmtNum(st.qty)} шт. · ${st.cnt} покуп. · ${share}% кассы`,
+      };
+    });
+  renderRankList("topItems", itemRows, "Пока нет проданных товаров за этот период.", "violet");
+
+  // График выручки по дням
+  const chartEl = document.getElementById("logsDailyChart");
+  const chartHint = document.getElementById("dailyChartHint");
+  if (chartEl) {
+    const days = [...dayStats.entries()]
+      .sort((a, b) => (a[1].order || 0) - (b[1].order || 0))
+      .slice(-21);
+    if (!days.length) {
+      chartEl.innerHTML = `<div class="hint" style="padding:12px 0">График появится после первых покупок за выбранный период.</div>`;
+      if (chartHint) chartHint.textContent = "";
+    } else {
+      const maxDay = Math.max(...days.map(d => d[1].sum), 0.0001);
+      if (chartHint) chartHint.textContent = `Показано дней: ${days.length} (макс. ${fmtNum(maxDay)} эм./день)`;
+      chartEl.innerHTML = days.map(([lbl, ds]) => {
+        const h = Math.max(4, Math.round((ds.sum / maxDay) * 82));
+        return `<div class="day-col" title="${escAttr(lbl)}: ${fmtNum(ds.sum)} эм. (${ds.cnt} покуп.)">
+          <div class="day-val">${fmtNum(ds.sum)}</div>
+          <div class="day-bar" style="height:${h}px"></div>
+          <div class="day-lbl">${escAttr(lbl)}</div>
+        </div>`;
+      }).join("");
+    }
   }
 
   const logsBody = document.getElementById("logsBody");
