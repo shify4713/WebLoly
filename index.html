@@ -112,6 +112,7 @@
     <button class="tab crafter-tab" data-tab="crafter" onclick="switchTab('crafter')">Крафтер AE2 (<span id="crafterCount">0</span>)</button>
     <button class="tab" data-tab="catalog" onclick="switchTab('catalog')">База предметов (<span id="catalogCount">0</span>)</button>
     <button class="tab" data-tab="meta" onclick="switchTab('meta')">Категории и курс приёма</button>
+    <button class="tab" data-tab="logs" onclick="switchTab('logs')">Логи и балансы (<span id="logsCount">0</span>)</button>
   </div>
 
   <!-- TAB 1: SHOP -->
@@ -231,6 +232,13 @@
     <div class="filters">
       <input id="catSearch" type="search" placeholder="Поиск по всем предметам (рус/англ/ID)..." oninput="catalogPage=1;renderCatalog()">
       <select id="modFilter" onchange="catalogPage=1;renderCatalog()"></select>
+      <select id="catPresenceFilter" onchange="catalogPage=1;renderCatalog()">
+        <option value="all">Все позиции</option>
+        <option value="none">Ещё не добавлены</option>
+        <option value="shop">Уже в магазине</option>
+        <option value="crafter">Уже в крафте</option>
+        <option value="both">И в магазе, и в крафте</option>
+      </select>
       <label class="btn sm" style="display:flex;align-items:center;gap:6px;cursor:pointer"><input id="catRealOnly" type="checkbox" onchange="catalogPage=1;renderCatalog()"> Только точные ID</label>
       <label class="btn">Загрузить catalog.json<input type="file" accept=".json" class="hidden" onchange="importCatalog(event)"></label>
     </div>
@@ -261,6 +269,59 @@
           </div>
         </div>
         <table><tbody id="curBody"></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: LOGS & BALANCES -->
+  <section id="tab-logs" class="hidden">
+    <div class="card">
+      <div class="filters">
+        <input id="logSearch" type="search" placeholder="Поиск по нику или товару..." oninput="renderLogsTab()">
+        <select id="logTypeFilter" onchange="renderLogsTab()">
+          <option value="all">Все операции</option>
+          <option value="buy">Покупки</option>
+          <option value="sell">Продажи (сдача)</option>
+          <option value="topup">Пополнения</option>
+        </select>
+        <button class="primary" onclick="loadLogsAndBalances()">Обновить с GitHub</button>
+        <span class="badge">Хранение: 60 дней</span>
+      </div>
+      <div class="stats-bar" id="logsStats"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px">
+      <div class="card">
+        <div style="margin-bottom:8px"><strong>Последние операции (shop_logs.json)</strong></div>
+        <div style="overflow-x:auto;max-height:540px;overflow-y:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Время</th>
+                <th>Игрок</th>
+                <th>Тип</th>
+                <th>Товар</th>
+                <th style="text-align:right">Кол-во</th>
+                <th style="text-align:right">Сумма</th>
+                <th style="text-align:right">Баланс</th>
+              </tr>
+            </thead>
+            <tbody id="logsBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div style="margin-bottom:8px"><strong>Балансы игроков (balances_sync.json)</strong></div>
+        <div style="overflow-x:auto;max-height:540px;overflow-y:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Игрок</th>
+                <th style="text-align:right">Баланс (эм.)</th>
+              </tr>
+            </thead>
+            <tbody id="balBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </section>
@@ -535,10 +596,11 @@ function saveSettings() {
 
 function switchTab(name) {
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
-  ["shop", "crafter", "catalog", "meta"].forEach(k => document.getElementById("tab-" + k).classList.toggle("hidden", k !== name));
+  ["shop", "crafter", "catalog", "meta", "logs"].forEach(k => document.getElementById("tab-" + k).classList.toggle("hidden", k !== name));
   if (name === "crafter") renderCrafter();
   if (name === "catalog") renderCatalog();
   if (name === "meta") renderMeta();
+  if (name === "logs") renderLogsTab();
 }
 
 // --- Lua Table Parser & Serializer ---
@@ -1076,11 +1138,20 @@ function renderCatalog() {
   }
   const q = document.getElementById("catSearch").value.trim().toLowerCase();
   const mod = document.getElementById("modFilter").value;
+  const presence = document.getElementById("catPresenceFilter")?.value || "all";
   const realOnly = document.getElementById("catRealOnly")?.checked;
   const filtered = catalogItems.filter(it => {
     if (realOnly && !it.realId) return false;
     if (mod && it.mod !== mod) return false;
     if (q && !(it.displayName.toLowerCase().includes(q) || it.id.toLowerCase().includes(q))) return false;
+    if (presence !== "all") {
+      const inShopFlag = !!findShopByCrafter({ name: it.id, dmg: it.dmg });
+      const inCraftFlag = !!findCrafterByShop(it);
+      if (presence === "none" && (inShopFlag || inCraftFlag)) return false;
+      if (presence === "shop" && !inShopFlag) return false;
+      if (presence === "crafter" && !inCraftFlag) return false;
+      if (presence === "both" && !(inShopFlag && inCraftFlag)) return false;
+    }
     return true;
   });
   const realTotal = catalogItems.filter(it => it.realId).length;
@@ -1090,20 +1161,27 @@ function renderCatalog() {
   const slice = filtered.slice((catalogPage - 1) * PAGE_SIZE, catalogPage * PAGE_SIZE);
 
   grid.innerHTML = slice.map(it => {
-    const safeShop = escAttr(JSON.stringify({ id: it.id, dmg: it.dmg, displayName: it.displayName, price: 1 }));
-    const safeCr = escAttr(JSON.stringify({ name: it.id, dmg: it.dmg, label: it.displayName, target: 64, batch: 16, prio: 2 }));
+    const shopMatch = findShopByCrafter({ name: it.id, dmg: it.dmg });
+    const craftMatch = findCrafterByShop(it);
+    const safeShop = escAttr(JSON.stringify(shopMatch ? shopMatch.item : { id: it.id, dmg: it.dmg, displayName: it.displayName, price: 1 }));
+    const safeCr = escAttr(JSON.stringify(craftMatch ? craftMatch.item : { name: it.id, dmg: it.dmg, label: it.displayName, target: 64, batch: 16, prio: 2 }));
     const badge = it.realId
       ? `<span style="font-size:10px;padding:1px 5px;border-radius:4px;background:rgba(46,204,113,.16);color:#6ee7a0;margin-left:4px;white-space:nowrap">ID из игры</span>`
       : `<span style="font-size:10px;padding:1px 5px;border-radius:4px;background:rgba(245,158,11,.14);color:#fbbf24;margin-left:4px;white-space:nowrap">~текстура</span>`;
+    const whereBadges = [
+      shopMatch ? `<span class="badge ok" style="font-size:10px;padding:1px 6px">В магазе: ${shopMatch.item.price} эм.</span>` : "",
+      craftMatch ? `<span class="badge cyan" style="font-size:10px;padding:1px 6px">В крафте: ${craftMatch.item.target}</span>` : ""
+    ].filter(Boolean).join(" ");
     return `<div class="item-card">
-      ${iconHTML(it.id, it.icon)}
+      ${iconHTML(it.id, it.icon, it.dmg)}
       <div class="meta">
         <div class="title" title="${escAttr(it.displayName)}">${escAttr(it.displayName)}${badge}</div>
         <div class="sub" title="${escAttr(it.id)}">${escAttr(it.id)}${it.dmg?":"+it.dmg:""}</div>
+        ${whereBadges ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${whereBadges}</div>` : ""}
       </div>
       <div class="card-btns">
-        <button class="primary sm" onclick="openAddShopItem(${safeShop})">+ В магаз</button>
-        <button class="cyan sm" onclick="openAddCrafterItem(${safeCr},false)">+ В крафт</button>
+        <button class="${shopMatch?"in-craft":"primary"} sm" onclick="openAddShopItem(${safeShop},${shopMatch?shopMatch.idx:-1})">${shopMatch?"Изм. магаз":"+ В магаз"}</button>
+        <button class="${craftMatch?"in-craft":"cyan"} sm" onclick="openAddCrafterItem(${safeCr},${craftMatch?"true":"false"})">${craftMatch?"Изм. крафт":"+ В крафт"}</button>
       </div>
     </div>`;
   }).join("");
@@ -1306,11 +1384,116 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+let shopLogs = [];
+let playerBalances = [];
+
+function normalizeOpType(t) {
+  const s = String(t || "").toLowerCase();
+  if (s === "purchase" || s === "buy") return "buy";
+  if (s === "sale" || s === "sell") return "sell";
+  if (s === "topup") return "topup";
+  return s;
+}
+
+function renderLogsTab() {
+  const countEl = document.getElementById("logsCount");
+  if (countEl) countEl.textContent = shopLogs.length;
+
+  const q = (document.getElementById("logSearch")?.value || "").trim().toLowerCase();
+  const tf = document.getElementById("logTypeFilter")?.value || "all";
+
+  const filtered = shopLogs
+    .slice()
+    .reverse()
+    .filter(e => {
+      const nt = normalizeOpType(e.type);
+      if (tf !== "all" && nt !== tf) return false;
+      if (q && !(String(e.user || "").toLowerCase().includes(q) || String(e.itemName || "").toLowerCase().includes(q))) return false;
+      return true;
+    });
+
+  const buys = shopLogs.filter(e => normalizeOpType(e.type) === "buy").length;
+  const sells = shopLogs.filter(e => normalizeOpType(e.type) === "sell").length;
+  const topups = shopLogs.filter(e => normalizeOpType(e.type) === "topup").length;
+  const balTotal = playerBalances.reduce((s, x) => s + (Number(x.balance) || 0), 0);
+
+  const statsEl = document.getElementById("logsStats");
+  if (statsEl) {
+    statsEl.innerHTML = `
+      <span class="badge ok">Покупок: ${buys}</span>
+      <span class="badge warn">Продаж: ${sells}</span>
+      <span class="badge cyan">Пополнений: ${topups}</span>
+      <span class="badge">Игроков с балансом: ${playerBalances.length}</span>
+      <span class="badge">Сумма балансов: ${balTotal.toFixed(2)} эм.</span>
+    `;
+  }
+
+  const logsBody = document.getElementById("logsBody");
+  if (logsBody) {
+    if (!filtered.length) {
+      logsBody.innerHTML = `<tr><td colspan="7" class="hint" style="text-align:center;padding:18px">Логов пока нет. Магазин отправит их на GitHub автоматически после первой операции (или нажми «Обновить с GitHub»).</td></tr>`;
+    } else {
+      logsBody.innerHTML = filtered.slice(0, 300).map(e => {
+        const nt = normalizeOpType(e.type);
+        const typeBadge = nt === "buy"
+          ? `<span class="badge ok">Покупка</span>`
+          : (nt === "sell" ? `<span class="badge warn">Продажа</span>` : `<span class="badge cyan">Пополн.</span>`);
+        const balTxt = (e.userBalance !== null && e.userBalance !== undefined) ? `${Number(e.userBalance).toFixed(2)} эм.` : "—";
+        return `<tr>
+          <td class="id-tag" style="white-space:nowrap">${escAttr(e.time || "")}</td>
+          <td><b>${escAttr(e.user || "")}</b></td>
+          <td>${typeBadge}</td>
+          <td>${escAttr(e.itemName || "")}</td>
+          <td style="text-align:right">${e.itemCount ?? 0}</td>
+          <td style="text-align:right;color:var(--gold)">${e.priceCount ?? 0} ${escAttr(e.priceName || "эм.")}</td>
+          <td style="text-align:right" class="id-tag">${balTxt}</td>
+        </tr>`;
+      }).join("");
+    }
+  }
+
+  const balBody = document.getElementById("balBody");
+  if (balBody) {
+    const bFiltered = playerBalances.filter(b => !q || String(b.user || "").toLowerCase().includes(q));
+    if (!bFiltered.length) {
+      balBody.innerHTML = `<tr><td colspan="2" class="hint" style="text-align:center;padding:18px">Данных по балансам пока нет.</td></tr>`;
+    } else {
+      balBody.innerHTML = bFiltered.map(b => `<tr>
+        <td><b>${escAttr(b.user)}</b></td>
+        <td style="text-align:right;color:var(--gold);font-weight:700">${Number(b.balance || 0).toFixed(2)} эм.</td>
+      </tr>`).join("");
+    }
+  }
+}
+
+async function loadLogsAndBalances() {
+  try {
+    toast("Загружаю логи и балансы с GitHub...");
+    const [lg, bl] = await Promise.all([
+      ghGetFile("shop_logs.json"),
+      ghGetFile("balances_sync.json")
+    ]);
+    if (lg?.content) {
+      const parsed = JSON.parse(b64DecodeUtf8(lg.content));
+      shopLogs = Array.isArray(parsed) ? parsed : (parsed.entries || []);
+    }
+    if (bl?.content) {
+      const parsed = JSON.parse(b64DecodeUtf8(bl.content));
+      playerBalances = Array.isArray(parsed) ? parsed : (parsed.balances || []);
+    }
+    renderLogsTab();
+    toast(`Логи: ${shopLogs.length}, балансы: ${playerBalances.length}`);
+  } catch (e) {
+    toast("Ошибка загрузки логов: " + e.message, true);
+  }
+}
+
 // Auto-load catalog.json when served over HTTP / GitHub Pages
 (async () => {
   updateAuthBadge();
   renderShop();
   renderCrafter();
+  renderLogsTab();
   try {
     const res = await fetch("./catalog.json");
     if (res.ok) {
