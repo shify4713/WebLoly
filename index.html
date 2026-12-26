@@ -315,7 +315,8 @@
           <option value="topup">Пополнения</option>
         </select>
         <button class="primary" onclick="loadLogsAndBalances()">Обновить с GitHub</button>
-        <span class="badge">Хранение: 60 дней</span>
+        <button class="danger" onclick="resetLogsOnGitHub()" title="Полностью очистить логи на GitHub (напр. перед вайпом)">Сбросить логи</button>
+        <span class="badge">Хранение: до сброса</span>
       </div>
       <div id="logsKpi" class="kpi-grid"></div>
       <div class="stats-bar" id="logsStats"></div>
@@ -1801,6 +1802,30 @@ async function loadLogsAndBalances(silent = false) {
     }
   } catch (e) {
     if (!silent) toast("Ошибка загрузки логов: " + e.message, true);
+  }
+}
+
+async function resetLogsOnGitHub() {
+  if (!cfg?.token) {
+    toast("Сначала укажи GitHub токен в настройках", true);
+    return;
+  }
+  if (!confirm("Сбросить ВСЕ логи и статистику на GitHub? (Например, перед началом вайпа)")) return;
+  if (!confirm("Точно очистить shop_logs.json? Восстановить потом можно только через историю коммитов GitHub.")) return;
+  try {
+    toast("Сбрасываю логи на GitHub...");
+    const emptyPayload = JSON.stringify({
+      retention: "manual",
+      resetAt: Math.floor(Date.now() / 1000),
+      updatedAt: Math.floor(Date.now() / 1000),
+      entries: []
+    });
+    await ghPutFile("shop_logs.json", emptyPayload, "Reset shop logs (wipe)");
+    shopLogs = [];
+    renderLogsTab();
+    toast("Логи очищены!");
+  } catch (e) {
+    toast("Ошибка сброса логов: " + e.message, true);
   }
 }
 
