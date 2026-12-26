@@ -1933,22 +1933,36 @@ local function httpGet(url, headers)
   if not ok or not h then return nil, tostring(h) end
   local chunks = {}
   local okR, errR = pcall(function()
+    local dl = computer.uptime() + 15
     if h.finishConnect then
-      local dl = computer.uptime() + 8
       while not h.finishConnect() do
-        if computer.uptime() >= dl then error("timeout") end
+        if computer.uptime() >= dl then error("timeout connect") end
         os.sleep(0.05)
       end
     end
-    for _ = 1, 2000 do
+    local emptyStreak = 0
+    while computer.uptime() < dl do
       local c = h.read(4096)
-      if not c then break end
-      chunks[#chunks + 1] = c
+      if c == nil then
+        break
+      elseif c == "" then
+        emptyStreak = emptyStreak + 1
+        if emptyStreak > 60 then break end
+        os.sleep(0.05)
+      else
+        emptyStreak = 0
+        chunks[#chunks + 1] = c
+      end
     end
   end)
+  local respCode = nil
+  pcall(function() if h.response then respCode = h.response() end end)
   pcall(function() if h.close then h.close() end end)
   if not okR then return nil, tostring(errR) end
   local body = table.concat(chunks)
+  if respCode and tonumber(respCode) and tonumber(respCode) >= 400 then
+    return nil, "HTTP " .. tostring(respCode)
+  end
   if body == "" then return nil, "empty" end
   return (body:gsub("^\\239\\187\\191", "")), nil
 end
@@ -2010,7 +2024,7 @@ elseif TARGET == "shop" then
   if not inst then print("ОШИБКА: " .. tostring(err)); burnSelf(); return end
   writeFile("/home/installer.lua", inst)
   print("Запускаю установку магазина...")
-  shell.execute("/home/installer.lua")
+  shell.execute("/home/installer.lua " .. REPO_BASE .. " --token=" .. TOKEN)
   if fs.exists("/home/config.lua") then
     local f = io.open("/home/config.lua", "r")
     local txt = f and f:read("*a") or ""
