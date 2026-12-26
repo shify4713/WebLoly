@@ -1397,7 +1397,8 @@ async function loadFromGitHub() {
       if (parsedHy.items.length) crafterData = parsedHy;
     }
     persistLocal(true); setDirty(false); renderShop(); renderCrafter(); renderMeta();
-    toast(`Загружено: магаз ${shopItems.length}, крафтер ${crafterData.items.length}`);
+    await loadLogsAndBalances(true);
+    toast(`Загружено: магаз ${shopItems.length}, крафтер ${crafterData.items.length}, логи ${shopLogs.length}`);
   } catch (e) { toast("Ошибка GitHub: " + e.message, true); }
 }
 
@@ -1771,9 +1772,13 @@ function renderLogsTab() {
   }
 }
 
-async function loadLogsAndBalances() {
+async function loadLogsAndBalances(silent = false) {
   try {
-    toast("Загружаю логи и балансы с GitHub...");
+    if (!cfg?.token) {
+      if (!silent) toast("Сначала укажи GitHub токен в настройках", true);
+      return;
+    }
+    if (!silent) toast("Загружаю логи и балансы с GitHub...");
     const [lg, bl] = await Promise.all([
       ghGetFile("shop_logs.json"),
       ghGetFile("balances_sync.json")
@@ -1787,9 +1792,15 @@ async function loadLogsAndBalances() {
       playerBalances = Array.isArray(parsed) ? parsed : (parsed.balances || []);
     }
     renderLogsTab();
-    toast(`Логи: ${shopLogs.length}, балансы: ${playerBalances.length}`);
+    if (!silent) {
+      if (!lg && !bl) {
+        toast("Файлы shop_logs.json и balances_sync.json ещё не созданы на GitHub", true);
+      } else {
+        toast(`Логи: ${shopLogs.length}, балансы: ${playerBalances.length}`);
+      }
+    }
   } catch (e) {
-    toast("Ошибка загрузки логов: " + e.message, true);
+    if (!silent) toast("Ошибка загрузки логов: " + e.message, true);
   }
 }
 
@@ -1799,6 +1810,9 @@ async function loadLogsAndBalances() {
   renderShop();
   renderCrafter();
   renderLogsTab();
+  if (cfg?.token) {
+    loadLogsAndBalances(true);
+  }
   try {
     const res = await fetch(`./catalog.json?_t=${Date.now()}`, { cache: "no-store" });
     if (res.ok) {
