@@ -137,6 +137,7 @@
     <button class="tab" data-tab="catalog" onclick="switchTab('catalog')">База предметов (<span id="catalogCount">0</span>)</button>
     <button class="tab" data-tab="meta" onclick="switchTab('meta')">Категории и курс приёма</button>
     <button class="tab" data-tab="logs" onclick="switchTab('logs')">Логи и балансы (<span id="logsCount">0</span>)</button>
+    <button class="tab" data-tab="installer" onclick="switchTab('installer')">Установщик</button>
   </div>
 
   <!-- TAB 1: SHOP -->
@@ -397,6 +398,58 @@
             <tbody id="balBody"></tbody>
           </table>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 6: ONE-TIME INSTALLER (SECRET GIST) -->
+  <section id="tab-installer" class="hidden">
+    <div class="card">
+      <div style="margin-bottom:10px">
+        <strong>Одноразовый установщик для OpenComputers</strong>
+        <div class="hint">Создаёт секретный GitHub Gist со скриптом-загрузчиком, в который уже вшиты <code>repoBase</code> и токен. В конфиг на компе в игре лезть не нужно. После запуска скрипт сам удаляется с диска (плюс можно сразу «сжечь» Gist кнопкой ниже).</div>
+      </div>
+      <div class="cfg-grid" style="margin-bottom:12px">
+        <div class="cfg-item">
+          <label>Что ставим на комп?</label>
+          <select id="instTarget" onchange="updateInstTargetUI()">
+            <option value="hyperion">AE2 HYPERION (автокрафтер)</option>
+            <option value="shop">LOLY SHOP (магазин)</option>
+            <option value="custom">Сингулярки / свой скрипт</option>
+          </select>
+        </div>
+        <div class="cfg-item" id="instCustomFileWrap" style="display:none">
+          <label>Путь к скрипту в репо (напр. singularities.lua)</label>
+          <input id="instCustomFile" type="text" placeholder="singularities.lua">
+        </div>
+        <div class="cfg-item">
+          <label>Токен для компа (пусто = из настроек GitHub)</label>
+          <input id="instToken" type="password" placeholder="ghp_... (лучше ограниченный)">
+        </div>
+        <div class="cfg-item" style="display:flex;align-items:flex-end">
+          <label class="check-row" style="padding-top:0">
+            <input id="instAutoRun" type="checkbox" checked> Сразу запустить после установки
+          </label>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button class="primary" onclick="createBootstrapGist()">Создать одноразовую команду</button>
+        <button onclick="downloadBootstrapLocal()">Скачать setup.lua файлом</button>
+      </div>
+    </div>
+
+    <div id="instResultCard" class="card hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <strong>Готовая команда для OpenComputers</strong>
+        <span id="instGistBadge" class="badge ok">Активен</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input id="instCmdOut" type="text" readonly style="flex:1;min-width:260px;font-family:ui-monospace,Consolas,monospace;color:var(--cyan)">
+        <button class="cyan" onclick="copyInstCmd()">Копировать команду</button>
+        <button id="instBurnBtn" class="danger" onclick="burnActiveGist()">Сжечь Gist (удалить)</button>
+      </div>
+      <div class="hint" style="margin-top:8px">
+        Вставь команду в консоль компа в игре (СКМ или Shift+Ins). После успешной установки скрипт сам удалит <code>/tmp/s.lua</code> — а если играешь на OC 1.6.2, просто нажми <b>«Сжечь Gist»</b> выше, чтобы ссылка сразу перестала работать.
       </div>
     </div>
   </section>
@@ -671,11 +724,12 @@ function saveSettings() {
 
 function switchTab(name) {
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
-  ["shop", "crafter", "catalog", "meta", "logs"].forEach(k => document.getElementById("tab-" + k).classList.toggle("hidden", k !== name));
+  ["shop", "crafter", "catalog", "meta", "logs", "installer"].forEach(k => document.getElementById("tab-" + k).classList.toggle("hidden", k !== name));
   if (name === "crafter") renderCrafter();
   if (name === "catalog") renderCatalog();
   if (name === "meta") renderMeta();
   if (name === "logs") renderLogsTab();
+  if (name === "installer") updateInstTargetUI();
 }
 
 // --- Lua Table Parser & Serializer ---
@@ -1827,6 +1881,253 @@ async function resetLogsOnGitHub() {
   } catch (e) {
     toast("Ошибка сброса логов: " + e.message, true);
   }
+}
+
+let activeGistId = null;
+
+function updateInstTargetUI() {
+  const t = document.getElementById("instTarget")?.value || "hyperion";
+  const wrap = document.getElementById("instCustomFileWrap");
+  if (wrap) wrap.style.display = (t === "custom") ? "" : "none";
+}
+
+function luaQuote(s) {
+  return '"' + String(s || "").replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\r?\n/g, "\\n") + '"';
+}
+
+function buildBootstrapLua(target, token, customFile, autoRun, gistId) {
+  const owner = cfg.owner || "shify4713";
+  const repo = cfg.repo || "lua";
+  const branch = cfg.branch || "main";
+  const dataPath = (cfg.path || "loly_shop_recovered/home").replace(/^\/+|\/+$/g, "");
+  const repoSub = dataPath.replace(/\/home$/, "");
+  const apiHost = ["https:", "", "api.github.com"].join("/");
+  const rawHost = ["https:", "", "raw.githubusercontent.com"].join("/");
+  const repoBaseRaw = `${rawHost}/${owner}/${repo}/${branch}/${repoSub}`;
+
+  const cleanCustom = String(customFile || "singularities.lua").trim().replace(/^\/+/, "");
+  const customBase = cleanCustom.split("/").pop() || "script.lua";
+
+  return `-- Одноразовый установщик (сгенерирован в веб-админке)
+local component = require("component")
+local computer = require("computer")
+local fs = require("filesystem")
+local shell = require("shell")
+
+local OWNER = ${luaQuote(owner)}
+local REPO = ${luaQuote(repo)}
+local BRANCH = ${luaQuote(branch)}
+local REPO_BASE = ${luaQuote(repoBaseRaw)}
+local REPO_SUB = ${luaQuote(repoSub)}
+local TOKEN = ${luaQuote(token)}
+local TARGET = ${luaQuote(target)}
+local CUSTOM_FILE = ${luaQuote(cleanCustom)}
+local CUSTOM_BASE = ${luaQuote(customBase)}
+local AUTO_RUN = ${autoRun ? "true" : "false"}
+local GIST_ID = ${luaQuote(gistId || "")}
+local API_HOST = ${luaQuote(apiHost)}
+
+local function httpGet(url, headers)
+  local inet = component.internet
+  local ok, h = pcall(inet.request, url, nil, headers)
+  if not ok or not h then return nil, tostring(h) end
+  local chunks = {}
+  local okR, errR = pcall(function()
+    if h.finishConnect then
+      local dl = computer.uptime() + 8
+      while not h.finishConnect() do
+        if computer.uptime() >= dl then error("timeout") end
+        os.sleep(0.05)
+      end
+    end
+    for _ = 1, 2000 do
+      local c = h.read(4096)
+      if not c then break end
+      chunks[#chunks + 1] = c
+    end
+  end)
+  pcall(function() if h.close then h.close() end end)
+  if not okR then return nil, tostring(errR) end
+  local body = table.concat(chunks)
+  if body == "" then return nil, "empty" end
+  return (body:gsub("^\\239\\187\\191", "")), nil
+end
+
+local function fetchRepoFile(relPath)
+  local url = API_HOST .. "/repos/" .. OWNER .. "/" .. REPO .. "/contents/" .. relPath .. "?ref=" .. BRANCH .. "&_t=" .. tostring(math.floor(computer.uptime() * 1000))
+  return httpGet(url, {
+    ["Authorization"] = "Bearer " .. TOKEN,
+    ["Accept"] = "application/vnd.github.raw",
+    ["User-Agent"] = "OC-Bootstrap"
+  })
+end
+
+local function writeFile(path, content)
+  local dir = fs.path(path)
+  if dir and dir ~= "" and not fs.exists(dir) then fs.makeDirectory(dir) end
+  local f, err = io.open(path, "w")
+  if not f then error("write " .. path .. ": " .. tostring(err)) end
+  f:write(content)
+  f:close()
+end
+
+local function burnSelf()
+  pcall(fs.remove, "/tmp/s.lua")
+  if GIST_ID ~= "" and component.isAvailable("internet") then
+    pcall(function()
+      local h = component.internet.request(API_HOST .. "/gists/" .. GIST_ID, nil, {
+        ["Authorization"] = "Bearer " .. TOKEN,
+        ["User-Agent"] = "OC-Bootstrap"
+      }, "DELETE")
+      if h then
+        pcall(function() h.read(64) end)
+        pcall(function() h.close() end)
+      end
+    end)
+  end
+end
+
+local runCmd = nil
+
+if TARGET == "hyperion" then
+  print("Скачиваю AE2_HYPERION.lua...")
+  local code, err = fetchRepoFile("AE2_HYPERION.lua")
+  if not code then code, err = fetchRepoFile(REPO_SUB .. "/AE2_HYPERION.lua") end
+  if not code then print("ОШИБКА: " .. tostring(err)); burnSelf(); return end
+  writeFile("/home/AE2_HYPERION.lua", code)
+  local cfgTxt = string.format(
+    "{repoBase=%q,githubToken=%q,customUrl=\"\",modemSync=true}\\n",
+    REPO_BASE, TOKEN
+  )
+  writeFile("/home/hyperion_sync.cfg", cfgTxt)
+  print("OK! Токен и repoBase уже прописаны в /home/hyperion_sync.cfg")
+  runCmd = "/home/AE2_HYPERION.lua"
+
+elseif TARGET == "shop" then
+  print("Скачиваю installer.lua для LOLY SHOP...")
+  local inst, err = fetchRepoFile(REPO_SUB .. "/installer.lua")
+  if not inst then inst, err = fetchRepoFile("installer.lua") end
+  if not inst then print("ОШИБКА: " .. tostring(err)); burnSelf(); return end
+  writeFile("/home/installer.lua", inst)
+  print("Запускаю установку магазина...")
+  shell.execute("/home/installer.lua")
+  if fs.exists("/home/config.lua") then
+    local f = io.open("/home/config.lua", "r")
+    local txt = f and f:read("*a") or ""
+    if f then f:close() end
+    txt = txt:gsub('(repoBase%s*=%s*)"[^"]*"', '%1' .. string.format("%q", REPO_BASE))
+    txt = txt:gsub('(githubToken%s*=%s*)"[^"]*"', '%1' .. string.format("%q", TOKEN))
+    writeFile("/home/config.lua", txt)
+    print("OK! Токен и repoBase прописаны в /home/config.lua")
+  end
+  runCmd = "/home/main.lua"
+
+else
+  print("Скачиваю " .. CUSTOM_FILE .. "...")
+  local code, err = fetchRepoFile(CUSTOM_FILE)
+  if not code then code, err = fetchRepoFile(REPO_SUB .. "/" .. CUSTOM_FILE) end
+  if not code then print("ОШИБКА: " .. tostring(err)); burnSelf(); return end
+  local dst = "/home/" .. CUSTOM_BASE
+  writeFile(dst, code)
+  local cfgTxt = string.format("{repoBase=%q,githubToken=%q}\\n", REPO_BASE, TOKEN)
+  writeFile("/home/singular_sync.cfg", cfgTxt)
+  print("OK! Сохранено в " .. dst .. " (конфиг: /home/singular_sync.cfg)")
+  runCmd = dst
+end
+
+burnSelf()
+print("Временный загрузчик удалён.")
+if AUTO_RUN and runCmd then
+  os.sleep(0.5)
+  shell.execute(runCmd)
+end
+`;
+}
+
+async function createBootstrapGist() {
+  const token = (document.getElementById("instToken")?.value || "").trim() || (cfg?.token || "").trim();
+  if (!token) {
+    toast("Укажи GitHub токен (в поле выше или в настройках GitHub)", true);
+    return;
+  }
+  const target = document.getElementById("instTarget")?.value || "hyperion";
+  const customFile = document.getElementById("instCustomFile")?.value || "";
+  const autoRun = !!document.getElementById("instAutoRun")?.checked;
+
+  try {
+    toast("Создаю одноразовый Secret Gist...");
+    const gistApi = ["https:", "", "api.github.com", "gists"].join("/");
+    const content = buildBootstrapLua(target, token, customFile, autoRun, "");
+    const res = await fetch(gistApi, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        description: `OC one-time setup (${target})`,
+        public: false,
+        files: { "setup.lua": { content } }
+      })
+    });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status} (у токена должно быть право gists: write)`);
+    }
+    const data = await res.json();
+    activeGistId = data.id;
+    const rawUrl = data.files?.["setup.lua"]?.raw_url;
+    if (!rawUrl) throw new Error("GitHub не вернул raw_url");
+
+    const cmd = `wget -f ${rawUrl} /tmp/s.lua && /tmp/s.lua`;
+    document.getElementById("instCmdOut").value = cmd;
+    document.getElementById("instResultCard").classList.remove("hidden");
+    const badge = document.getElementById("instGistBadge");
+    badge.textContent = "Активен";
+    badge.className = "badge ok";
+    document.getElementById("instBurnBtn").disabled = false;
+    toast("Готово! Вставь команду в OpenComputers");
+  } catch (e) {
+    toast("Ошибка создания Gist: " + e.message, true);
+  }
+}
+
+async function burnActiveGist() {
+  if (!activeGistId) return;
+  const token = (document.getElementById("instToken")?.value || "").trim() || (cfg?.token || "").trim();
+  try {
+    const gistApi = ["https:", "", "api.github.com", "gists", activeGistId].join("/");
+    const res = await fetch(gistApi, {
+      method: "DELETE",
+      headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" }
+    });
+    if (!res.ok && res.status !== 404) throw new Error(`HTTP ${res.status}`);
+    activeGistId = null;
+    const badge = document.getElementById("instGistBadge");
+    badge.textContent = "Удалён (сгорел)";
+    badge.className = "badge warn";
+    document.getElementById("instBurnBtn").disabled = true;
+    toast("Secret Gist удалён — ссылка больше не работает!");
+  } catch (e) {
+    toast("Ошибка удаления Gist: " + e.message, true);
+  }
+}
+
+function copyInstCmd() {
+  const inp = document.getElementById("instCmdOut");
+  if (!inp || !inp.value) return;
+  navigator.clipboard.writeText(inp.value).then(() => toast("Команда скопирована!")).catch(() => {
+    inp.select(); document.execCommand("copy"); toast("Команда скопирована!");
+  });
+}
+
+function downloadBootstrapLocal() {
+  const token = (document.getElementById("instToken")?.value || "").trim() || (cfg?.token || "").trim();
+  if (!token) { toast("Укажи GitHub токен", true); return; }
+  const target = document.getElementById("instTarget")?.value || "hyperion";
+  const customFile = document.getElementById("instCustomFile")?.value || "";
+  const autoRun = !!document.getElementById("instAutoRun")?.checked;
+  downloadText("setup.lua", buildBootstrapLua(target, token, customFile, autoRun, ""));
 }
 
 // Auto-load catalog.json when served over HTTP / GitHub Pages
