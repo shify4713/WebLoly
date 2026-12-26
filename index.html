@@ -1996,7 +1996,7 @@ if TARGET == "hyperion" then
   if not code then print("ОШИБКА: " .. tostring(err)); burnSelf(); return end
   writeFile("/home/AE2_HYPERION.lua", code)
   local cfgTxt = string.format(
-    "{repoBase=%q,githubToken=%q,customUrl=\"\",modemSync=true}\\n",
+    '{repoBase=%q,githubToken=%q,customUrl="",modemSync=true}\\n',
     REPO_BASE, TOKEN
   )
   writeFile("/home/hyperion_sync.cfg", cfgTxt)
@@ -2076,6 +2076,7 @@ async function createBootstrapGist() {
     }
     const data = await res.json();
     activeGistId = data.id;
+    window._activeGistToken = token;
     const rawUrl = data.files?.["setup.lua"]?.raw_url;
     if (!rawUrl) throw new Error("GitHub не вернул raw_url");
 
@@ -2094,15 +2095,25 @@ async function createBootstrapGist() {
 
 async function burnActiveGist() {
   if (!activeGistId) return;
-  const token = (document.getElementById("instToken")?.value || "").trim() || (cfg?.token || "").trim();
+  const token = (window._activeGistToken || document.getElementById("instToken")?.value || cfg?.token || "").replace(/\s+/g, "");
+  if (!token) {
+    toast("Нет токена для удаления Gist", true);
+    return;
+  }
   try {
     const gistApi = ["https:", "", "api.github.com", "gists", activeGistId].join("/");
     const res = await fetch(gistApi, {
       method: "DELETE",
       headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" }
     });
-    if (!res.ok && res.status !== 404) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok && res.status !== 404) {
+      if (res.status === 401 || res.status === 403) {
+        throw new Error(`HTTP ${res.status} — проверь токен и право Gists: Read and write`);
+      }
+      throw new Error(`HTTP ${res.status}`);
+    }
     activeGistId = null;
+    window._activeGistToken = null;
     const badge = document.getElementById("instGistBadge");
     badge.textContent = "Удалён (сгорел)";
     badge.className = "badge warn";
