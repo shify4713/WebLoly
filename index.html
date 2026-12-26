@@ -6,120 +6,371 @@
 <title>LOLY SHOP &amp; AE2 HYPERION — Веб-админка</title>
 <style>
   :root{
-    --bg:#10141c;--panel:#171d28;--header:#1e2634;--alt:#141a24;
-    --border:#2b364a;--text:#f1f5f9;--muted:#94a3b8;--dim:#64748b;
-    --emerald:#00a87e;--emerald-h:#008f6b;--cyan:#38bdf8;--cyan-d:#0284c7;
-    --gold:#fbbf24;--red:#ef4444;--red-d:#dc2626;--amber:#f59e0b;
+    --bg:#070b12;
+    --bg-elev:#0c121e;
+    --panel:rgba(16,24,38,.86);
+    --panel-solid:#101826;
+    --header:rgba(10,15,24,.84);
+    --alt:rgba(20,30,46,.72);
+    --border:rgba(148,163,184,.16);
+    --border-strong:rgba(148,163,184,.28);
+    --text:#f8fafc;
+    --muted:#94a3b8;
+    --dim:#64748b;
+    --emerald:#10b981;
+    --emerald-h:#059669;
+    --emerald-glow:rgba(16,185,129,.28);
+    --cyan:#38bdf8;
+    --cyan-d:#0284c7;
+    --cyan-glow:rgba(56,189,248,.26);
+    --gold:#fbbf24;
+    --red:#ef4444;
+    --red-d:#dc2626;
+    --amber:#f59e0b;
     --violet:#a78bfa;
+    --violet-d:#7c3aed;
+    --violet-glow:rgba(139,92,246,.28);
+    --radius:14px;
+    --shadow:0 14px 40px rgba(0,0,0,.38);
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,Segoe UI,Roboto,Arial,sans-serif}
-  header{position:sticky;top:0;z-index:20;background:var(--header);border-bottom:2px solid var(--emerald);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:.3px}
-  .brand .gem{color:var(--emerald)}
-  .badge{font-size:11px;padding:2px 8px;border-radius:999px;background:#0f172a;border:1px solid var(--border);color:var(--muted);font-weight:600;white-space:nowrap}
-  .badge.ok{color:#34d399;border-color:#065f46;background:#052e23}
-  .badge.cyan{color:#38bdf8;border-color:#0369a1;background:#082f49}
-  .badge.warn{color:#fbbf24;border-color:#92400e;background:#451a03}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:
+      radial-gradient(900px 520px at 8% -6%, rgba(16,185,129,.14), transparent 62%),
+      radial-gradient(780px 460px at 92% -4%, rgba(56,189,248,.13), transparent 60%),
+      radial-gradient(720px 520px at 55% 108%, rgba(139,92,246,.11), transparent 62%),
+      var(--bg);
+    background-attachment:fixed;
+    color:var(--text);
+    font:14px/1.48 "Inter","Segoe UI",Roboto,Arial,sans-serif;
+    min-height:100vh;
+  }
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-track{background:#090e18}
+  ::-webkit-scrollbar-thumb{background:#243247;border-radius:999px;border:2px solid #090e18}
+  ::-webkit-scrollbar-thumb:hover{background:#344866}
+
+  header{
+    position:sticky;top:0;z-index:25;
+    background:var(--header);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--border-strong);
+    box-shadow:0 8px 30px rgba(0,0,0,.35);
+    padding:12px 20px;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  }
+  header::after{
+    content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;
+    background:linear-gradient(90deg,var(--emerald),var(--cyan),var(--violet),var(--emerald));
+    opacity:.75;
+  }
+  .brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:17px;letter-spacing:.35px}
+  .brand .gem{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:32px;height:32px;border-radius:10px;
+    background:linear-gradient(135deg,#10b981,#0284c7);
+    color:#fff;font-size:16px;
+    box-shadow:0 4px 18px var(--emerald-glow);
+  }
+  .brand-sub{font-size:11px;color:var(--dim);font-weight:600;letter-spacing:.6px;text-transform:uppercase;display:block;margin-top:-2px}
+  .badge{
+    font-size:11px;padding:3px 9px;border-radius:999px;
+    background:rgba(15,23,42,.9);border:1px solid var(--border-strong);
+    color:var(--muted);font-weight:700;white-space:nowrap;letter-spacing:.2px;
+  }
+  .badge.ok{color:#34d399;border-color:rgba(16,185,129,.45);background:rgba(6,78,59,.45)}
+  .badge.cyan{color:#38bdf8;border-color:rgba(56,189,248,.45);background:rgba(8,47,73,.55)}
+  .badge.warn{color:#fbbf24;border-color:rgba(245,158,11,.45);background:rgba(69,26,3,.55)}
+  .badge.violet{color:#c4b5fd;border-color:rgba(139,92,246,.5);background:rgba(76,29,149,.45)}
+
   .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  button,.btn{background:#222b3b;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;transition:.12s}
-  button:hover,.btn:hover{background:#2b364a}
-  button.primary{background:var(--emerald);border-color:var(--emerald);color:#fff}
-  button.primary:hover{background:var(--emerald-h)}
-  button.cyan{background:var(--cyan-d);border-color:var(--cyan-d);color:#fff}
-  button.cyan:hover{background:#0369a1}
-  button.gold{background:var(--amber);border-color:var(--amber);color:#0f172a}
-  button.danger{background:var(--red-d);border-color:var(--red-d);color:#fff}
-  button.sm{padding:4px 8px;font-size:12px;border-radius:6px}
-  button.in-craft{background:#052e23;border-color:#059669;color:#34d399}
-  button.in-craft:hover{background:#064e3b}
-  button.paused-btn{background:#451a03;border-color:#b45309;color:#fbbf24}
-  button:disabled{opacity:.45;cursor:not-allowed}
-  input,select{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:6px 10px;font-size:13px;outline:none}
-  input:focus,select:focus{border-color:var(--cyan)}
-  main{max-width:1360px;margin:0 auto;padding:16px}
-  .tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
-  .tab{padding:8px 16px;border-radius:9px;background:var(--panel);border:1px solid var(--border);color:var(--muted)}
-  .tab.active{background:var(--emerald);border-color:var(--emerald);color:#fff}
-  .tab.active.crafter-tab{background:var(--cyan-d);border-color:var(--cyan-d);color:#fff}
-  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px}
-  .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  button,.btn{
+    background:rgba(30,41,59,.88);
+    color:var(--text);
+    border:1px solid var(--border-strong);
+    border-radius:10px;
+    padding:8px 13px;
+    font-size:13px;font-weight:600;
+    cursor:pointer;
+    transition:transform .12s ease, background .15s ease, border-color .15s ease, box-shadow .15s ease;
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    text-decoration:none;
+  }
+  button:hover,.btn:hover{
+    background:rgba(43,58,82,.96);
+    border-color:rgba(148,163,184,.45);
+    transform:translateY(-1px);
+  }
+  button:active,.btn:active{transform:translateY(0)}
+  button.primary,.btn.primary{
+    background:linear-gradient(135deg,#10b981,#059669);
+    border-color:rgba(52,211,153,.5);color:#fff;
+    box-shadow:0 6px 18px rgba(16,185,129,.22);
+  }
+  button.primary:hover,.btn.primary:hover{
+    background:linear-gradient(135deg,#34d399,#059669);
+    box-shadow:0 8px 24px rgba(16,185,129,.35);
+  }
+  button.cyan,.btn.cyan{
+    background:linear-gradient(135deg,#0ea5e9,#0284c7);
+    border-color:rgba(56,189,248,.5);color:#fff;
+    box-shadow:0 6px 18px rgba(14,165,233,.22);
+  }
+  button.cyan:hover,.btn.cyan:hover{
+    background:linear-gradient(135deg,#38bdf8,#0284c7);
+    box-shadow:0 8px 24px rgba(14,165,233,.35);
+  }
+  button.violet,.btn.violet{
+    background:linear-gradient(135deg,#8b5cf6,#6d28d9);
+    border-color:rgba(167,139,250,.55);color:#fff;
+    box-shadow:0 6px 20px var(--violet-glow);
+  }
+  button.violet:hover,.btn.violet:hover{
+    background:linear-gradient(135deg,#a78bfa,#7c3aed);
+    box-shadow:0 8px 26px rgba(139,92,246,.42);
+  }
+  button.gold{
+    background:linear-gradient(135deg,#fbbf24,#f59e0b);
+    border-color:rgba(251,191,36,.6);color:#0f172a;
+    box-shadow:0 6px 18px rgba(245,158,11,.2);
+  }
+  button.danger{
+    background:linear-gradient(135deg,#ef4444,#b91c1c);
+    border-color:rgba(248,113,113,.45);color:#fff;
+  }
+  button.sm,.btn.sm{padding:5px 9px;font-size:12px;border-radius:8px}
+  button.in-craft{background:rgba(6,78,59,.55);border-color:#10b981;color:#34d399}
+  button.in-craft:hover{background:rgba(6,95,70,.75)}
+  button.paused-btn{background:rgba(69,26,3,.65);border-color:#d97706;color:#fbbf24}
+  button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+
+  input,select{
+    background:rgba(7,11,18,.9);
+    color:var(--text);
+    border:1px solid var(--border-strong);
+    border-radius:9px;
+    padding:7px 11px;
+    font-size:13px;outline:none;
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  input:focus,select:focus{
+    border-color:var(--cyan);
+    box-shadow:0 0 0 3px rgba(56,189,248,.16);
+  }
+  code{
+    font:12px ui-monospace,Consolas,monospace;
+    background:rgba(15,23,42,.9);
+    border:1px solid var(--border);
+    border-radius:6px;padding:1px 6px;color:#7dd3fc;
+  }
+
+  main{max-width:1400px;margin:0 auto;padding:18px 20px 36px}
+  .tabs{
+    display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;
+    padding:6px;border-radius:14px;
+    background:rgba(12,18,30,.75);
+    border:1px solid var(--border);
+    backdrop-filter:blur(10px);
+  }
+  .tab{
+    padding:9px 15px;border-radius:10px;
+    background:transparent;border:1px solid transparent;
+    color:var(--muted);font-weight:700;font-size:13px;
+  }
+  .tab:hover{background:rgba(30,41,59,.7);color:var(--text);transform:none}
+  .tab.active{
+    background:linear-gradient(135deg,#10b981,#059669);
+    border-color:rgba(52,211,153,.45);color:#fff;
+    box-shadow:0 6px 20px var(--emerald-glow);
+  }
+  .tab.active.crafter-tab{
+    background:linear-gradient(135deg,#0ea5e9,#0284c7);
+    border-color:rgba(56,189,248,.5);color:#fff;
+    box-shadow:0 6px 20px var(--cyan-glow);
+  }
+  .tab.pulse-tab{color:#c4b5fd}
+  .tab.active.pulse-tab{
+    background:linear-gradient(135deg,#8b5cf6,#0ea5e9);
+    border-color:rgba(167,139,250,.55);color:#fff;
+    box-shadow:0 6px 22px var(--violet-glow);
+  }
+
+  .card{
+    background:var(--panel);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:16px;
+    margin-bottom:16px;
+    box-shadow:var(--shadow);
+  }
+  .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
   .filters input[type=search]{flex:1;min-width:220px}
-  table{width:100%;border-collapse:collapse}
-  th,td{padding:8px 8px;border-bottom:1px solid #222c3c;text-align:left;vertical-align:middle}
-  th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;background:var(--header)}
-  tr:nth-child(even) td{background:var(--alt)}
-  tbody tr:hover td{background:#1d2535}
-  tr.is-paused td{opacity:.62}
-  .icon-box{width:32px;height:32px;border-radius:6px;background:#0d1117;border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
+
+  table{width:100%;border-collapse:separate;border-spacing:0}
+  th,td{padding:9px 10px;border-bottom:1px solid rgba(148,163,184,.1);text-align:left;vertical-align:middle}
+  th{
+    color:#cbd5e1;font-size:11px;text-transform:uppercase;letter-spacing:.6px;
+    background:rgba(15,23,42,.92);position:sticky;top:0;z-index:2;
+  }
+  th:first-child{border-top-left-radius:10px}
+  th:last-child{border-top-right-radius:10px}
+  tr:nth-child(even) td{background:rgba(255,255,255,.018)}
+  tbody tr:hover td{background:rgba(56,189,248,.07)}
+  tr.is-paused td{opacity:.58}
+
+  .icon-box{
+    width:34px;height:34px;border-radius:8px;
+    background:linear-gradient(135deg,#0f172a,#090e18);
+    border:1px solid var(--border-strong);
+    display:inline-flex;align-items:center;justify-content:center;
+    flex-shrink:0;overflow:hidden;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+  }
   .icon-box img{width:28px;height:28px;image-rendering:pixelated;object-fit:contain}
   .icon-box.empty{color:var(--dim);font-size:11px}
   .id-tag{font:11.5px ui-monospace,Consolas,monospace;color:var(--muted);cursor:pointer;transition:.12s}
   .id-tag:hover{color:var(--cyan);text-decoration:underline}
-  .price-in{width:92px;color:var(--gold);font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
-  .num-in{width:84px;color:var(--cyan);font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
-  button.dirty-btn{border-color:var(--amber);box-shadow:0 0 0 2px rgba(245,158,11,.25)}
-  .kbd{font:10.5px ui-monospace,Consolas,monospace;padding:1px 5px;border-radius:4px;border:1px solid var(--border);background:#0f172a;color:var(--muted)}
+  .price-in{width:96px;color:var(--gold);font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+  .num-in{width:88px;color:var(--cyan);font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+  button.dirty-btn{border-color:var(--amber);box-shadow:0 0 0 3px rgba(245,158,11,.3), 0 0 18px rgba(245,158,11,.25)}
+  .kbd{font:10.5px ui-monospace,Consolas,monospace;padding:1px 5px;border-radius:5px;border:1px solid var(--border-strong);background:#0f172a;color:var(--muted)}
   .name-in{width:100%;min-width:160px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
-  .item-card{background:var(--alt);border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;gap:10px;align-items:center}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:11px}
+  .item-card{
+    background:var(--alt);border:1px solid var(--border);border-radius:12px;padding:11px;
+    display:flex;gap:11px;align-items:center;
+    transition:border-color .15s ease, transform .15s ease, background .15s ease;
+  }
+  .item-card:hover{border-color:rgba(56,189,248,.4);background:rgba(24,36,56,.92);transform:translateY(-1px)}
   .item-card .meta{flex:1;min-width:0}
-  .item-card .title{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item-card .title{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .item-card .sub{font:11px ui-monospace,Consolas,monospace;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .card-btns{display:flex;flex-direction:column;gap:4px;flex-shrink:0}
   .row-actions{display:flex;gap:4px;white-space:nowrap}
-  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  .cfg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;padding:12px;background:var(--alt);border:1px solid var(--border);border-radius:10px;margin-bottom:12px}
-  .cfg-item label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
-  .cfg-item input[type=number]{width:100%}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .cfg-grid{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;
+    padding:14px;background:var(--alt);border:1px solid var(--border);border-radius:12px;margin-bottom:14px;
+  }
+  .cfg-item label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:5px;font-weight:600}
+  .cfg-item input[type=number],.cfg-item input[type=text],.cfg-item input[type=password],.cfg-item select{width:100%}
   .check-row{display:flex;align-items:center;gap:8px;padding-top:18px;font-size:13px;font-weight:600;cursor:pointer}
   .check-row input{width:16px;height:16px;accent-color:var(--emerald)}
   .smart-pill{font:11px ui-monospace,Consolas,monospace;color:var(--muted);white-space:nowrap}
   .smart-pill b{color:#34d399}
   @media(max-width:860px){.two-col{grid-template-columns:1fr}}
-  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+
+  .modal-bg{position:fixed;inset:0;background:rgba(3,7,14,.74);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
   .modal-bg.open{display:flex}
-  .modal{background:var(--panel);border:1px solid var(--border);border-radius:14px;width:100%;max-width:480px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
-  .modal h3{margin:0 0 12px;font-size:16px}
-  .field{margin-bottom:10px}
-  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+  .modal{
+    background:var(--panel-solid);border:1px solid var(--border-strong);border-radius:16px;
+    width:100%;max-width:500px;padding:20px;box-shadow:0 24px 70px rgba(0,0,0,.6);
+  }
+  .modal h3{margin:0 0 14px;font-size:17px;letter-spacing:.2px}
+  .field{margin-bottom:11px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:600}
   .field input,.field select{width:100%}
-  .hint{font-size:12px;color:var(--muted);margin-top:4px}
-  .toast{position:fixed;bottom:18px;right:18px;background:#0f172a;border:1px solid var(--emerald);color:#fff;padding:10px 14px;border-radius:10px;font-weight:600;z-index:60;display:none;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+  .hint{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.45}
+
+  .toast{
+    position:fixed;bottom:20px;right:20px;
+    background:rgba(12,18,30,.96);backdrop-filter:blur(10px);
+    border:1px solid var(--emerald);color:#fff;
+    padding:11px 16px;border-radius:12px;font-weight:600;z-index:60;display:none;
+    box-shadow:0 12px 36px rgba(0,0,0,.5);
+  }
   .toast.err{border-color:var(--red);color:#fecaca}
   .hidden{display:none!important}
-  .pager{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:12px}
-  .stats-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:12.5px;color:var(--muted)}
-  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-bottom:14px}
-  .kpi-card{background:var(--alt);border:1px solid var(--border);border-radius:10px;padding:11px 13px}
-  .kpi-card .kpi-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
-  .kpi-card .kpi-val{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
-  .kpi-card .kpi-sub{font-size:11.5px;color:var(--dim);margin-top:3px;font-variant-numeric:tabular-nums}
-  .analytics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:14px}
-  .rank-list{display:flex;flex-direction:column;gap:8px}
-  .rank-row{display:flex;flex-direction:column;gap:3px}
+  .pager{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:14px}
+  .stats-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;font-size:12.5px;color:var(--muted)}
+
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:14px}
+  .kpi-card{
+    position:relative;overflow:hidden;
+    background:linear-gradient(160deg,rgba(22,33,51,.9),rgba(12,18,30,.95));
+    border:1px solid var(--border);border-radius:12px;padding:13px 15px;
+  }
+  .kpi-card::before{
+    content:"";position:absolute;left:0;top:0;right:0;height:2px;
+    background:linear-gradient(90deg,var(--emerald),var(--cyan));opacity:.75;
+  }
+  .kpi-card .kpi-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;font-weight:700}
+  .kpi-card .kpi-val{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
+  .kpi-card .kpi-sub{font-size:11.5px;color:var(--dim);margin-top:4px;font-variant-numeric:tabular-nums}
+
+  .analytics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:16px}
+  .rank-list{display:flex;flex-direction:column;gap:9px}
+  .rank-row{display:flex;flex-direction:column;gap:4px}
   .rank-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px}
-  .rank-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .rank-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-weight:600}
   .rank-num{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap;color:var(--gold)}
   .rank-sub{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
-  .rank-bar-bg{height:5px;border-radius:999px;background:#0f172a;overflow:hidden}
-  .rank-bar{height:100%;border-radius:999px;background:var(--emerald)}
-  .rank-bar.cyan{background:var(--cyan)}
-  .rank-bar.gold{background:var(--gold)}
-  .rank-bar.violet{background:var(--violet)}
-  .day-chart{display:flex;align-items:flex-end;gap:4px;height:118px;padding:8px 4px 2px;overflow-x:auto}
-  .day-col{flex:1;min-width:22px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px}
-  .day-bar{width:100%;max-width:34px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,var(--emerald),#065f46);min-height:2px;transition:.15s}
-  .day-bar:hover{filter:brightness(1.25)}
+  .rank-bar-bg{height:6px;border-radius:999px;background:rgba(7,11,18,.95);overflow:hidden}
+  .rank-bar{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--emerald),#34d399)}
+  .rank-bar.cyan{background:linear-gradient(90deg,#0284c7,var(--cyan))}
+  .rank-bar.gold{background:linear-gradient(90deg,#d97706,var(--gold))}
+  .rank-bar.violet{background:linear-gradient(90deg,#7c3aed,var(--violet))}
+  .day-chart{display:flex;align-items:flex-end;gap:5px;height:132px;padding:10px 6px 2px;overflow-x:auto}
+  .day-col{flex:1;min-width:24px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+  .day-bar{width:100%;max-width:36px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#34d399,#059669 65%,#064e3b);min-height:3px;transition:transform .15s ease, filter .15s ease}
+  .day-bar:hover{filter:brightness(1.25);transform:scaleY(1.04);transform-origin:bottom}
   .day-lbl{font-size:10px;color:var(--dim);white-space:nowrap}
   .day-val{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
   @media(max-width:900px){.logs-bottom-grid{grid-template-columns:1fr!important}}
+
+  /* --- PULSE Mod Hub --- */
+  .pulse-hero{
+    position:relative;overflow:hidden;
+    border-radius:16px;padding:26px 24px;margin-bottom:16px;
+    background:
+      radial-gradient(520px 260px at 88% 12%, rgba(56,189,248,.22), transparent 65%),
+      radial-gradient(520px 280px at 8% 85%, rgba(139,92,246,.28), transparent 68%),
+      linear-gradient(135deg,rgba(19,14,38,.96),rgba(10,18,32,.96));
+    border:1px solid rgba(167,139,250,.35);
+    box-shadow:0 18px 48px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  .pulse-hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap}
+  .pulse-title{margin:8px 0 8px;font-size:28px;font-weight:900;letter-spacing:-.4px;
+    background:linear-gradient(90deg,#f8fafc,#c4b5fd 52%,#7dd3fc);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .pulse-desc{max-width:680px;color:#cbd5e1;font-size:14.5px;line-height:1.55;margin:0 0 16px}
+  .pulse-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .pulse-feat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:12px;margin-bottom:16px}
+  .pulse-feat{
+    background:var(--alt);border:1px solid var(--border);border-radius:12px;padding:13px 14px;
+    transition:border-color .15s ease, transform .15s ease;
+  }
+  .pulse-feat:hover{border-color:rgba(167,139,250,.48);transform:translateY(-2px)}
+  .pulse-feat b{display:block;font-size:13.5px;color:#f8fafc;margin-bottom:4px}
+  .pulse-feat span{font-size:12.5px;color:var(--muted);line-height:1.4}
+  .pulse-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+  .pulse-step{
+    background:rgba(10,15,26,.78);border:1px solid var(--border);border-radius:12px;padding:14px;
+    display:flex;gap:12px;align-items:flex-start;
+  }
+  .pulse-step-num{
+    width:28px;height:28px;border-radius:9px;flex-shrink:0;
+    background:linear-gradient(135deg,#8b5cf6,#0ea5e9);
+    color:#fff;font-weight:800;font-size:13px;
+    display:flex;align-items:center;justify-content:center;
+  }
 </style>
 </head>
 <body>
 <header>
   <div class="brand">
-    <span class="gem">◆</span> LOLY SHOP &amp; HYPERION
+    <span class="gem">◆</span>
+    <div>
+      <span>LOLY SHOP &amp; HYPERION</span>
+      <span class="brand-sub">HiTech Classic · OpenComputers &amp; PULSE Hub</span>
+    </div>
     <span id="authBadge" class="badge">Только просмотр</span>
   </div>
   <div class="toolbar">
@@ -135,9 +386,10 @@
     <button class="tab active" data-tab="shop" onclick="switchTab('shop')">Магазин (<span id="shopCount">0</span>)</button>
     <button class="tab crafter-tab" data-tab="crafter" onclick="switchTab('crafter')">Крафтер AE2 (<span id="crafterCount">0</span>)</button>
     <button class="tab" data-tab="catalog" onclick="switchTab('catalog')">База предметов (<span id="catalogCount">0</span>)</button>
-    <button class="tab" data-tab="meta" onclick="switchTab('meta')">Категории и курс приёма</button>
+    <button class="tab" data-tab="meta" onclick="switchTab('meta')">Категории и курс</button>
     <button class="tab" data-tab="logs" onclick="switchTab('logs')">Логи и балансы (<span id="logsCount">0</span>)</button>
-    <button class="tab" data-tab="installer" onclick="switchTab('installer')">Установщик</button>
+    <button class="tab" data-tab="installer" onclick="switchTab('installer')">Установщик OC</button>
+    <button class="tab pulse-tab" data-tab="pulse" onclick="switchTab('pulse')">PULSE Mod</button>
   </div>
 
   <!-- TAB 1: SHOP -->
@@ -453,6 +705,74 @@
       </div>
     </div>
   </section>
+  <!-- TAB 7: PULSE MOD -->
+  <section id="tab-pulse" class="hidden">
+    <div class="pulse-hero">
+      <div class="pulse-hero-top">
+        <div>
+          <span class="badge violet" id="pulseVerBadge">PULSE · Загрузка версии...</span>
+          <h2 class="pulse-title">PULSE Mod — HiTech Classic 1.7.10</h2>
+          <p class="pulse-desc">
+            Фирменный клиентский модуль для <b>LiteLoader + Macro / Keybind Mod API 16</b> (Minecraft 1.7.10).
+            Авто-реконнект, радар игроков и HP мобов, антиспам, автореклама, умный парсер <code>/kits</code>,
+            калькулятор в чате, радио, быстрые кнопки, анимированные компаньоны и автообновление.
+          </p>
+          <div class="pulse-actions">
+            <a id="pulseDownloadBtn" class="btn violet" href="#" target="_blank" rel="noopener">Скачать module_pulse_api16.jar</a>
+            <a id="pulseReleaseLink" class="btn cyan" href="#" target="_blank" rel="noopener">Открыть релиз на GitHub</a>
+            <button onclick="checkPulseRelease(true)">Проверить обновление</button>
+          </div>
+          <div id="pulseReleaseMeta" class="hint" style="margin-top:10px">Источник: публичный репозиторий релизов <code>shify4713/pulse-releases</code></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+        <strong>Установка за 3 шага</strong>
+        <button class="sm" onclick="copyPulsePath()">Скопировать путь mods/macros/modules</button>
+      </div>
+      <div class="pulse-steps">
+        <div class="pulse-step">
+          <div class="pulse-step-num">1</div>
+          <div>
+            <b>Скачай модуль</b>
+            <div class="hint">Нажми «Скачать module_pulse_api16.jar» выше. Положи файл в папку модулей Macro/Keybind Mod (<code>mods/macros/modules</code> или <code>mods/1.7.10</code> — туда, где лежат твои модули <code>API 16</code>).</div>
+          </div>
+        </div>
+        <div class="pulse-step">
+          <div class="pulse-step-num">2</div>
+          <div>
+            <b>Перезапусти клиент</b>
+            <div class="hint">Запусти McSkill HiTechClassic 1.7.10. Модуль подхватится LiteLoader + MacroMod автоматически (если стояла старая версия — просто замени файл).</div>
+          </div>
+        </div>
+        <div class="pulse-step">
+          <div class="pulse-step-num">3</div>
+          <div>
+            <b>Открой меню на <span class="kbd">F12</span></b>
+            <div class="hint">Все 10 вкладок настроек, позиции HUD, быстрых кнопок чата, калькулятора, авторекламы и компаньонов настраиваются прямо в игре.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="margin-bottom:12px"><strong>Что внутри (10 вкладок в меню F12)</strong></div>
+      <div class="pulse-feat-grid">
+        <div class="pulse-feat"><b>Авто-реконнект</b><span>Возвращает на сервер после киков и рестартов без лишних кликов.</span></div>
+        <div class="pulse-feat"><b>Радар и HP мобов</b><span>Список игроков рядом и полоска здоровья текущей цели прямо в HUD.</span></div>
+        <div class="pulse-feat"><b>Антиспам и TabbyChat-меню</b><span>Фильтр флуда, алерты и 7 настраиваемых кнопок по ПКМ на ник с <code>{nick}</code>.</span></div>
+        <div class="pulse-feat"><b>Автореклама (5 слотов)</b><span>Умная циклическая отправка объявлений с индивидуальными интервалами.</span></div>
+        <div class="pulse-feat"><b>Авто-погода и голосование</b><span>Автоматически реагирует на голосования и держит удобный режим игры.</span></div>
+        <div class="pulse-feat"><b>Парсер /kits и таймеры</b><span>Умный разбор доступных китов, встроенный таймер и калькулятор прямо в чате.</span></div>
+        <div class="pulse-feat"><b>Быстрые кнопки чата</b><span>До 10 кнопок (<code>Home</code>, <code>Back</code>, <code>Spawn</code>, <code>Mining</code>, <code>RTP</code> и др.) над строкой ввода.</span></div>
+        <div class="pulse-feat"><b>Аудио и онлайн-радио</b><span>Встроенное интернет-радио и воспроизведение локальных <code>.wav</code> оповещений.</span></div>
+        <div class="pulse-feat"><b>Анимированные компаньоны</b><span>Настраиваемые 2D-компаньоны (<code>kitsune</code>, <code>neko</code>, <code>maid</code>) с аурой и тенью.</span></div>
+        <div class="pulse-feat"><b>Автообновление</b><span>Сверяет <code>pulse_version.txt</code> с последним релизом и обновляется через батник.</span></div>
+      </div>
+    </div>
+  </section>
 </main>
 
 <!-- SETTINGS MODAL -->
@@ -465,8 +785,8 @@
     <div class="field"><label>Папка данных (магазин + hyperion_ac.dat)</label><input id="ghPath" placeholder="loly_shop_recovered/home"></div>
     <div class="field">
       <label>Твой GitHub Token (хранится ТОЛЬКО в этом браузере)</label>
-      <input id="ghToken" type="password" placeholder="ghp_...">
-      <div class="hint">Используй Classic Token (ghp_...) с правом repo. Одни и те же файлы sync'аются и в магазин, и в AE2_HYPERION.lua через /home/config.lua.</div>
+      <input id="ghToken" type="password" autocomplete="new-password" placeholder="github_pat_...">
+      <div class="hint">Fine-grained token для <code>shify4713/lua</code>: права <b>Contents: Read and write</b> и <b>Gists: Read and write</b>. Один и тот же токен работает для сайта, магазина, HYPERION и одноразового установщика.</div>
     </div>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
       <button onclick="closeModal('settingsModal')">Отмена</button>
@@ -724,12 +1044,13 @@ function saveSettings() {
 
 function switchTab(name) {
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
-  ["shop", "crafter", "catalog", "meta", "logs", "installer"].forEach(k => document.getElementById("tab-" + k).classList.toggle("hidden", k !== name));
+  ["shop", "crafter", "catalog", "meta", "logs", "installer", "pulse"].forEach(k => document.getElementById("tab-" + k).classList.toggle("hidden", k !== name));
   if (name === "crafter") renderCrafter();
   if (name === "catalog") renderCatalog();
   if (name === "meta") renderMeta();
   if (name === "logs") renderLogsTab();
   if (name === "installer") updateInstTargetUI();
+  if (name === "pulse") checkPulseRelease(false);
 }
 
 // --- Lua Table Parser & Serializer ---
@@ -2166,8 +2487,59 @@ function downloadBootstrapLocal() {
   downloadText("setup.lua", buildBootstrapLua(target, token, customFile, autoRun, ""));
 }
 
+// --- PULSE Mod Hub (публичный репозиторий shify4713/pulse-releases) ---
+let _pulseChecked = false;
+function initPulseLinks() {
+  const owner = (cfg?.owner || "shify4713").trim();
+  const relPage = ["https:", "", "github.com", owner, "pulse-releases", "releases", "latest"].join("/");
+  const jarUrl = relPage + "/download/module_pulse_api16.jar";
+  const dlBtn = document.getElementById("pulseDownloadBtn");
+  const relBtn = document.getElementById("pulseReleaseLink");
+  if (dlBtn) dlBtn.href = jarUrl;
+  if (relBtn) relBtn.href = relPage;
+}
+
+async function checkPulseRelease(force = false) {
+  initPulseLinks();
+  if (_pulseChecked && !force) return;
+  _pulseChecked = true;
+  const badge = document.getElementById("pulseVerBadge");
+  const meta = document.getElementById("pulseReleaseMeta");
+  const dlBtn = document.getElementById("pulseDownloadBtn");
+  const owner = (cfg?.owner || "shify4713").trim();
+  const apiUrl = ["https:", "", "api.github.com", "repos", owner, "pulse-releases", "releases", "latest"].join("/");
+  try {
+    const res = await fetch(apiUrl, { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    const tag = data.tag_name || data.name || "latest";
+    const pub = data.published_at ? new Date(data.published_at).toLocaleDateString("ru-RU") : "";
+    const asset = Array.isArray(data.assets) ? data.assets.find(a => String(a.name || "").endsWith(".jar")) : null;
+    if (asset && asset.browser_download_url && dlBtn) {
+      dlBtn.href = asset.browser_download_url;
+      dlBtn.textContent = `Скачать ${asset.name}`;
+    }
+    if (badge) badge.textContent = `PULSE · ${tag}`;
+    if (meta) {
+      meta.innerHTML = `Последний релиз: <b>${esc(tag)}</b>${pub ? ` (${esc(pub)})` : ""} · публичный <code>${esc(owner)}/pulse-releases</code>`;
+    }
+    if (force) toast(`PULSE актуален: ${tag}`);
+  } catch (e) {
+    if (badge) badge.textContent = "PULSE · Releases Latest";
+    if (meta) {
+      meta.innerHTML = `Не удалось опросить GitHub API (${esc(e.message)}), но прямая ссылка на скачивание активна.`;
+    }
+  }
+}
+
+function copyPulsePath() {
+  const p = "mods/macros/modules";
+  navigator.clipboard.writeText(p).then(() => toast("Путь скопирован: " + p)).catch(() => toast(p));
+}
+
 // Auto-load catalog.json when served over HTTP / GitHub Pages
 (async () => {
+  initPulseLinks();
   updateAuthBadge();
   renderShop();
   renderCrafter();
