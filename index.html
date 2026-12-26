@@ -424,7 +424,7 @@
         </div>
         <div class="cfg-item">
           <label>Токен для компа (пусто = из настроек GitHub)</label>
-          <input id="instToken" type="password" placeholder="ghp_... (лучше ограниченный)">
+          <input id="instToken" type="password" autocomplete="new-password" spellcheck="false" data-lpignore="true" placeholder="Оставь пустым = возьмёт токен из GitHub / Токен">
         </div>
         <div class="cfg-item" style="display:flex;align-items:flex-end">
           <label class="check-row" style="padding-top:0">
@@ -2045,7 +2045,9 @@ end
 }
 
 async function createBootstrapGist() {
-  const token = (document.getElementById("instToken")?.value || "").trim() || (cfg?.token || "").trim();
+  const rawInst = (document.getElementById("instToken")?.value || "").replace(/\s+/g, "").replace(/^["']|["']$/g, "");
+  const rawCfg = (cfg?.token || "").replace(/\s+/g, "").replace(/^["']|["']$/g, "");
+  const token = rawInst || rawCfg;
   if (!token) {
     toast("Укажи GitHub токен (в поле выше или в настройках GitHub)", true);
     return;
@@ -2072,7 +2074,16 @@ async function createBootstrapGist() {
       })
     });
     if (!res.ok) {
-      throw new Error(`HTTP ${res.status} (у токена должно быть право gists: write)`);
+      let ghMsg = "";
+      try { const ej = await res.json(); ghMsg = ej?.message || ""; } catch (_) {}
+      if (res.status === 401) {
+        const src = rawInst ? "поле «Токен для компа»" : "настройках «GitHub / Токен»";
+        throw new Error(`HTTP 401 (${ghMsg || "Bad credentials"}) — проверь токен в ${src} (без пробелов/кавычек и автозаполнения браузера)`);
+      }
+      if (res.status === 403) {
+        throw new Error(`HTTP 403 (${ghMsg || "Forbidden"}) — у токена должно быть право Gists: Read and write`);
+      }
+      throw new Error(`HTTP ${res.status}${ghMsg ? ": " + ghMsg : ""}`);
     }
     const data = await res.json();
     activeGistId = data.id;
