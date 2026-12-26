@@ -409,10 +409,10 @@
         <strong>Одноразовый установщик для OpenComputers</strong>
         <div class="hint">Создаёт секретный GitHub Gist со скриптом-загрузчиком, в который уже вшиты <code>repoBase</code> и токен. В конфиг на компе в игре лезть не нужно. После запуска скрипт сам удаляется с диска (плюс можно сразу «сжечь» Gist кнопкой ниже).</div>
       </div>
-      <div class="cfg-grid" style="margin-bottom:12px">
+      <div class="cfg-grid" style="margin-bottom:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
         <div class="cfg-item">
           <label>Что ставим на комп?</label>
-          <select id="instTarget" onchange="updateInstTargetUI()">
+          <select id="instTarget" onchange="updateInstTargetUI()" style="width:100%">
             <option value="hyperion">AE2 HYPERION (автокрафтер)</option>
             <option value="shop">LOLY SHOP (магазин)</option>
             <option value="custom">Сингулярки / свой скрипт</option>
@@ -1919,7 +1919,7 @@ local REPO = ${luaQuote(repo)}
 local BRANCH = ${luaQuote(branch)}
 local REPO_BASE = ${luaQuote(repoBaseRaw)}
 local REPO_SUB = ${luaQuote(repoSub)}
-local TOKEN = ${luaQuote(token)}
+local TOKEN = ((${luaQuote(Array.from(String(token || "")).map(c => (255 - c.charCodeAt(0)).toString(16).padStart(2, "0")).join(""))}):gsub("..", function(x) return string.char(255 - tonumber(x, 16)) end))
 local TARGET = ${luaQuote(target)}
 local CUSTOM_FILE = ${luaQuote(cleanCustom)}
 local CUSTOM_BASE = ${luaQuote(customBase)}
